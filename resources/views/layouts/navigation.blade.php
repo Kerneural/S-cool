@@ -72,7 +72,7 @@
                                                 <img src="{{ route('communities.cover.show', $comm) }}" alt="{{ $comm->name }}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
                                             @else
                                                 <div class="w-9 h-9 rounded-lg {{ $isCurrent ? 'bg-brand text-white shadow-2xs' : 'bg-brand-soft text-brand' }} font-bold text-sm flex items-center justify-center border border-brand/20 shrink-0">
-                                                    {{ strtoupper(substr($comm->name, 0, 1)) }}
+                                                    {{ mb_strtoupper(mb_substr($comm->name, 0, 1, 'UTF-8'), 'UTF-8') }}
                                                 </div>
                                             @endif
                                             <div class="min-w-0 flex-1">
@@ -80,7 +80,7 @@
                                                     {{ $comm->name }}
                                                 </div>
                                                 <div class="text-xs {{ $isCurrent ? 'text-teal-700/80 font-medium' : 'text-slate-500' }}">
-                                                    {{ $comm->memberships_count ?? 0 }} {{ __('thành viên') }}
+                                                    {{ $comm->memberships_count ?? 0 }} {{ __('members') }}
                                                 </div>
                                             </div>
                                         </div>
@@ -151,7 +151,7 @@
                                     <img src="{{ route('profile.avatar') }}" alt="{{ Auth::user()->name }}" class="w-8 h-8 rounded-full object-cover border border-slate-200">
                                 @else
                                     <div class="w-8 h-8 rounded-full bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center border border-brand-200">
-                                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                                        {{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1, 'UTF-8'), 'UTF-8') }}
                                     </div>
                                 @endif
                                 <span class="hidden sm:inline text-xs font-semibold text-slate-800 max-w-[120px] truncate">{{ Auth::user()->name }}</span>
@@ -169,7 +169,7 @@
                                         <img src="{{ route('profile.avatar') }}" alt="{{ Auth::user()->name }}" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0">
                                     @else
                                         <div class="w-10 h-10 rounded-full bg-brand-soft text-brand font-bold text-sm flex items-center justify-center border border-brand/20 shrink-0">
-                                            {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                                            {{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1, 'UTF-8'), 'UTF-8') }}
                                         </div>
                                     @endif
                                     <div class="min-w-0 flex-1">
