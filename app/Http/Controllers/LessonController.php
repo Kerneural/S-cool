@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseSection;
 use App\Models\Lesson;
 use App\Services\ClassroomMutation;
+use App\Services\SafeEmbedFilter;
 use App\Services\VideoEmbedService;
 use App\Support\LessonMarkdown;
 use Illuminate\Http\JsonResponse;
@@ -76,6 +77,21 @@ class LessonController extends Controller
         return view('classroom.lessons.show', compact('community', 'course', 'lesson', 'isCreator', 'isActiveMember', 'prevLesson', 'nextLesson', 'currentProofOfWork', 'proofOfWorkHistory'));
     }
 
+    public function edit(Request $request, Community $community, Course $course, Lesson $lesson): View
+    {
+        if (! $community->isActive()
+            || $course->community_id !== $community->id
+            || $lesson->section?->course_id !== $course->id) {
+            abort(404);
+        }
+
+        Gate::authorize('update', $course);
+
+        $lesson->load('section');
+
+        return view('classroom.lessons.edit', compact('community', 'course', 'lesson'));
+    }
+
     public function store(Request $request, Community $community, Course $course, CourseSection $section): RedirectResponse
     {
         if ($course->community_id !== $community->id || $section->course_id !== $course->id) {
@@ -86,8 +102,9 @@ class LessonController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'content' => ['required_without:video_url', 'nullable', 'string', 'max:50000'],
+            'content' => ['required_without_all:video_url,embed_code', 'nullable', 'string', 'max:50000'],
             'video_url' => ['nullable', 'string', 'max:500'],
+            'embed_code' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', 'in:DRAFT,PUBLISHED'],
             'is_practical' => ['nullable', 'boolean'],
             'skill_label' => ['nullable', 'string', 'max:80'],
@@ -97,6 +114,19 @@ class LessonController extends Controller
             throw ValidationException::withMessages([
                 'video_url' => __('The video URL must be a valid HTTPS link from YouTube, Vimeo or Loom.'),
             ]);
+        }
+
+        $rawEmbedCode = isset($validated['embed_code']) ? trim((string) $validated['embed_code']) : '';
+        if ($rawEmbedCode !== '') {
+            $sanitizedEmbed = SafeEmbedFilter::sanitize($rawEmbedCode);
+            if ($sanitizedEmbed === null) {
+                throw ValidationException::withMessages([
+                    'embed_code' => __('The embed code must contain a valid HTTPS iframe from YouTube, Vimeo or Loom.'),
+                ]);
+            }
+            $validated['embed_code'] = $sanitizedEmbed;
+        } else {
+            $validated['embed_code'] = null;
         }
 
         $isPractical = $request->boolean('is_practical');
@@ -128,8 +158,9 @@ class LessonController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'content' => ['required_without:video_url', 'nullable', 'string', 'max:50000'],
+            'content' => ['required_without_all:video_url,embed_code', 'nullable', 'string', 'max:50000'],
             'video_url' => ['nullable', 'string', 'max:500'],
+            'embed_code' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', 'in:DRAFT,PUBLISHED'],
             'is_practical' => ['nullable', 'boolean'],
             'skill_label' => ['nullable', 'string', 'max:80'],
@@ -139,6 +170,19 @@ class LessonController extends Controller
             throw ValidationException::withMessages([
                 'video_url' => __('The video URL must be a valid HTTPS link from YouTube, Vimeo or Loom.'),
             ]);
+        }
+
+        $rawEmbedCode = isset($validated['embed_code']) ? trim((string) $validated['embed_code']) : '';
+        if ($rawEmbedCode !== '') {
+            $sanitizedEmbed = SafeEmbedFilter::sanitize($rawEmbedCode);
+            if ($sanitizedEmbed === null) {
+                throw ValidationException::withMessages([
+                    'embed_code' => __('The embed code must contain a valid HTTPS iframe from YouTube, Vimeo or Loom.'),
+                ]);
+            }
+            $validated['embed_code'] = $sanitizedEmbed;
+        } else {
+            $validated['embed_code'] = null;
         }
 
         $isPractical = $request->boolean('is_practical');

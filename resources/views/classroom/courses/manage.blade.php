@@ -185,14 +185,23 @@
                         @endphp
                         <div class="space-y-5">
                             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
-                                <div>
-                                    <h2 class="text-lg sm:text-xl font-bold text-ink">
+                                <div class="min-w-0">
+                                    <h2 class="text-lg sm:text-xl font-bold text-ink break-words">
                                         {{ __('Chỉnh sửa bài học') }}: {{ $selectedLesson->title }}
                                     </h2>
                                 </div>
-                                <span class="text-xs text-muted">
-                                    {{ __('ID') }}: #{{ $selectedLesson->id }}
-                                </span>
+                                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                    <a href="{{ route('communities.manage.lessons.edit', [$community, $course, $selectedLesson]) }}"
+                                       class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-teal-100">
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                                        </svg>
+                                        <span>{{ __('Mở trình soạn thảo toàn trang') }}</span>
+                                    </a>
+                                    <span class="text-xs text-muted">
+                                        {{ __('ID') }}: #{{ $selectedLesson->id }}
+                                    </span>
+                                </div>
                             </div>
 
                             <form method="POST" action="{{ route('communities.lessons.update', [$community, $course, $selectedLesson->section, $selectedLesson]) }}?lesson={{ $selectedLesson->id }}" class="space-y-4">

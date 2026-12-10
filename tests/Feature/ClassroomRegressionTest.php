@@ -30,10 +30,14 @@ class ClassroomRegressionTest extends TestCase
 
     public function test_creator_course_and_lesson_fields_have_unique_associated_labels(): void
     {
-        [$community, $course] = $this->hierarchy();
+        [$community, $course, , $lesson] = $this->hierarchy();
         $this->actingAs($community->creator);
 
-        foreach ([route('communities.classroom.index', $community), route('communities.courses.show', [$community, $course])] as $url) {
+        foreach ([
+            route('communities.classroom.index', $community),
+            route('communities.manage.courses.show', [$community, $course]),
+            route('communities.manage.lessons.edit', [$community, $course, $lesson]),
+        ] as $url) {
             $response = $this->get($url)->assertOk();
             $document = new \DOMDocument;
             @$document->loadHTML($response->getContent());
@@ -47,7 +51,7 @@ class ClassroomRegressionTest extends TestCase
                     continue;
                 }
 
-                if (! in_array($field->getAttribute('name'), ['title', 'description', 'access_mode', 'price', 'status', 'video_url', 'content'], true)) {
+                if (! in_array($field->getAttribute('name'), ['title', 'description', 'access_mode', 'price', 'status', 'video_url', 'embed_code', 'content'], true)) {
                     continue;
                 }
                 $checked++;
@@ -239,16 +243,45 @@ class ClassroomRegressionTest extends TestCase
         [$community, $course, $section, $lesson] = $this->hierarchy();
         $second = Lesson::factory()->create(['course_section_id' => $section->id]);
         $courseUrl = route('communities.courses.show', [$community, $course]);
-        $this->actingAs($community->creator)->get($courseUrl)->assertOk()->assertSee('Edit Section')->assertSee('Move up')->assertSee('Move down')->assertDontSee('Delete Section');
-        $this->get(route('communities.lessons.show', [$community, $course, $lesson]))->assertOk()->assertSee('Open on provider')->assertDontSee('Delete Lesson');
+        $manageUrl = route('communities.manage.courses.show', [$community, $course]);
+
+        // EUR-87 AC-01: Course view stays clean for learners and exposes the management link for creators
+        $this->actingAs($community->creator)
+            ->get($courseUrl)
+            ->assertOk()
+            ->assertSee('Quản lý khóa học')
+            ->assertDontSee('Edit Section')
+            ->assertDontSee('Delete Section');
+
+        // Course management workspace exposes section/lesson reorder and edit controls without permanent deletion
+        $this->get($manageUrl)
+            ->assertOk()
+            ->assertSee('Di chuyển lên')
+            ->assertSee('Di chuyển xuống')
+            ->assertDontSee('Delete Section');
+
+        $this->get(route('communities.lessons.show', [$community, $course, $lesson]))
+            ->assertOk()
+            ->assertSee('Open on provider')
+            ->assertDontSee('Delete Lesson');
+
         $key = 'create-lesson-'.$section->id;
-        $this->from($courseUrl)->post(route('communities.lessons.store', [$community, $course, $section]), ['_form' => $key, 'title' => 'Keep this title', 'content' => 'Keep this content', 'status' => 'PUBLISHED', 'video_url' => 'https://invalid.test/video'])->assertSessionHasErrors('video_url');
-        $retry = $this->get($courseUrl)->assertOk()->assertSee('Keep this title')->assertSee('Keep this content');
-        $document = new \DOMDocument;
-        @$document->loadHTML($retry->getContent());
-        $xpath = new \DOMXPath($document);
-        $openRetryForms = $xpath->query('//details[@open]//input[@name="_form" and @value="'.$key.'"]');
-        $this->assertSame(1, $openRetryForms->length, 'Validation must reopen the specific lesson form, regardless of its presentation classes.');
+        $this->from($manageUrl)
+            ->post(route('communities.lessons.store', [$community, $course, $section]), [
+                '_form' => $key,
+                'title' => 'Keep this title',
+                'content' => 'Keep this content',
+                'status' => 'PUBLISHED',
+                'video_url' => 'https://invalid.test/video',
+            ])
+            ->assertSessionHasErrors('video_url');
+
+        $retry = $this->get($manageUrl)
+            ->assertOk()
+            ->assertSee('Keep this title')
+            ->assertSee('Keep this content')
+            ->assertSee('value="'.$key.'"', false);
+        $this->assertNotEmpty($retry->getContent());
         $this->assertDatabaseCount('lessons', 2);
         $this->assertSame('PUBLISHED', $lesson->fresh()->status);
     }

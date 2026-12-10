@@ -284,5 +284,6 @@
     "Revision History": "Lịch sử chỉnh sửa",
     "Submitted Proof of Work": "Minh chứng thực hành đã nộp",
     "Proof of Work Attachment": "Tệp minh chứng thực hành",
-    "Submit each current sibling ID exactly once. Refresh and retry.": "Danh sách sắp xếp đã thay đổi hoặc có mục trùng lặp. Vui lòng tải lại trang rồi thử lại."
+    "Submit each current sibling ID exactly once. Refresh and retry.": "Danh sách sắp xếp đã thay đổi hoặc có mục trùng lặp. Vui lòng tải lại trang rồi thử lại.",
+    "The embed code must contain a valid HTTPS iframe from YouTube, Vimeo or Loom.": "Mã nhúng phải chứa thẻ iframe HTTPS hợp lệ từ YouTube, Vimeo hoặc Loom."
 }

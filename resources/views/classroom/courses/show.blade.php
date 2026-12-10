@@ -137,114 +137,15 @@
             </section>
         @endif
 
-        @if ($isCreator)
-            <section aria-labelledby="course-management-heading" class="space-y-3">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="course-management-heading" class="text-sm font-semibold uppercase tracking-wide text-muted">{{ __('Manage course') }}</h2>
-                    <p class="text-xs text-muted">{{ __('Unpublish to hide content; permanent deletion is not available.') }}</p>
-                </div>
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl border border-brand/30 bg-brand-soft">
-                    <div>
-                        <h3 class="text-sm font-bold text-ink">{{ __('Không gian quản lý khóa học') }}</h3>
-                        <p class="text-xs text-muted">{{ __('Chỉnh sửa chương, bài học và sắp xếp trực quan theo cấu trúc 2 cột.') }}</p>
-                    </div>
-                    <a href="{{ route('communities.manage.courses.show', [$community, $course]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-hover transition-colors shrink-0">
-                        <span>{{ __('Mở không gian quản lý') }}</span>
-                        <span aria-hidden="true">&rarr;</span>
-                    </a>
-                </div>
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <details class="rounded-xl bg-surface p-5 shadow-2xs border border-line" @if ($errors->has('cover')) open @endif>
-                        <summary class="cursor-pointer font-semibold text-sm text-brand hover:text-brand-hover flex items-center justify-between">
-                            <span>{{ __('Course Cover') }}</span>
-                            <span class="text-xs text-muted font-normal">{{ __('Manage') }}</span>
-                        </summary>
-                        <div class="mt-4 space-y-4 pt-3 border-t border-line/60">
-                            @if ($course->cover_path)
-                                <div class="space-y-2">
-                                    <span class="text-xs font-semibold text-muted block">{{ __('Current Cover:') }}</span>
-                                    <div class="aspect-video max-w-xs overflow-hidden rounded-lg border border-line bg-slate-900">
-                                        <img src="{{ route('communities.courses.cover', [$community, $course]) }}" alt="{{ $course->title }}" class="w-full h-full object-cover">
-                                    </div>
-                                    <form method="POST" action="{{ route('communities.courses.cover.destroy', [$community, $course]) }}" x-data="{ confirmMsg: @js(__('Remove this course cover?')) }" @submit="if (! confirm(confirmMsg)) $event.preventDefault()">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600">
-                                            {{ __('Remove Cover') }}
-                                        </button>
-                                    </form>
-                                </div>
-                            @endif
-
-                            <form method="POST" action="{{ route('communities.courses.cover.store', [$community, $course]) }}" enctype="multipart/form-data" class="space-y-3">
-                                @csrf
-                                <div>
-                                    <label for="course-cover-input" class="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{{ __('Upload New Cover') }}</label>
-                                    <input id="course-cover-input" type="file" name="cover" accept=".jpg,.jpeg,.png,.webp" required class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-soft file:text-brand hover:file:bg-teal-100 cursor-pointer">
-                                    <span class="block text-xs text-muted mt-1">{{ __('JPEG, PNG, or WebP. Max 5 MiB, max 4096px.') }}</span>
-                                    <x-input-error :messages="$errors->get('cover')" class="mt-1" />
-                                </div>
-                                <div class="flex justify-end">
-                                    <x-primary-button>
-                                        {{ __('Save Cover') }}
-                                    </x-primary-button>
-                                </div>
-                            </form>
-                        </div>
-                    </details>
-
-                    <details class="rounded-xl bg-surface p-5 shadow-2xs border border-line" @if ($errors->any() && old('_form') === 'edit-course') open @endif>
-                        <summary class="cursor-pointer font-semibold text-sm text-brand hover:text-brand-hover flex items-center justify-between">
-                            <span>{{ __('Edit Course') }}</span>
-                            <span class="text-xs text-muted font-normal">{{ __('Settings') }}</span>
-                        </summary>
-                        <form method="POST" action="{{ route('communities.courses.update', [$community, $course]) }}" class="mt-4 space-y-4 pt-3 border-t border-line/60">
-                            @csrf @method('PUT')
-                            <input type="hidden" name="_form" value="edit-course">
-                            <x-classroom-course-fields form-key="edit-course" :course="$course" />
-                            <div class="flex justify-end pt-2">
-                                <x-primary-button>
-                                    {{ __('Save Course') }}
-                                </x-primary-button>
-                            </div>
-                        </form>
-                    </details>
-
-                    <details class="rounded-xl bg-surface p-5 shadow-2xs border border-line" @if ($errors->any() && old('_form') === 'create-section') open @endif>
-                        <summary class="cursor-pointer font-semibold text-sm text-brand hover:text-brand-hover flex items-center justify-between">
-                            <span>{{ __('Add Section') }}</span>
-                            <span class="text-xs text-muted font-normal">{{ __('Click to expand') }}</span>
-                        </summary>
-                        <form method="POST" action="{{ route('communities.courses.sections.store', [$community, $course]) }}" class="mt-4 space-y-4 pt-3 border-t border-line/60">
-                            @csrf
-                            <input type="hidden" name="_form" value="create-section">
-                            <div>
-                                <x-input-label for="new_section_title" :value="__('Section Title')" />
-                                <x-text-input id="new_section_title" name="title" required maxlength="255" value="{{ old('_form') === 'create-section' && is_string(old('title')) ? old('title') : '' }}" class="mt-1 block w-full" placeholder="{{ __('e.g., Module 1: Foundations') }}" />
-                            </div>
-                            <div class="flex justify-end pt-2">
-                                <x-primary-button>
-                                    {{ __('Create Section') }}
-                                </x-primary-button>
-                            </div>
-                        </form>
-                    </details>
-                </div>
-            </section>
-        @endif
-
         @if ($isEntitled)
             <section aria-labelledby="curriculum-heading" class="space-y-3">
                 <h2 id="curriculum-heading" class="text-lg font-semibold text-ink">{{ __('Course content') }}</h2>
                 @forelse ($course->sections as $section)
                     @php
-                        $editKey = 'edit-section-'.$section->id;
-                        $createKey = 'create-lesson-'.$section->id;
-                        $sectionHasErrors = $errors->any() && in_array(old('_form'), [$editKey, $createKey], true);
                         $sectionPublished = $section->lessons->filter(fn ($item) => $item->isPublished());
                         $sectionDone = $tracksProgress ? $sectionPublished->filter(fn ($item) => $item->isCompletedBy($viewer))->count() : 0;
                     @endphp
-                    <details class="curriculum-section min-w-0" @if ($section->id === $openSectionId || $sectionHasErrors) open @endif>
+                    <details class="curriculum-section min-w-0" @if ($section->id === $openSectionId) open @endif>
                         <summary>
                             <svg class="lesson-chevron outline-section__chevron h-4 w-4 shrink-0 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                             <h3 class="min-w-0 flex-1 break-words text-base font-semibold text-ink">{{ $section->title }}</h3>
@@ -256,43 +157,6 @@
                                 @endif
                             </span>
                         </summary>
-
-                        @if ($isCreator)
-                            <div class="space-y-3 border-b border-line bg-slate-50/60 px-5 py-4">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-xs font-semibold uppercase tracking-wide text-muted">{{ __('Section tools') }}</span>
-                                    <x-classroom-reorder :ids="$course->sections->modelKeys()" :id="$section->id" :action="route('communities.courses.sections.reorder', [$community, $course])" />
-                                </div>
-                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <details class="bg-surface p-3 rounded-lg border border-line" @if ($errors->any() && old('_form') === $editKey) open @endif>
-                                        <summary class="cursor-pointer text-xs font-semibold text-brand hover:text-brand-hover">{{ __('Edit Section') }}</summary>
-                                        <form method="POST" action="{{ route('communities.courses.sections.update', [$community, $course, $section]) }}" class="mt-3 space-y-3 pt-2 border-t border-line/60">
-                                            @csrf @method('PUT')
-                                            <input type="hidden" name="_form" value="{{ $editKey }}">
-                                            <label class="block text-xs font-medium text-slate-700">
-                                                {{ __('Section Title') }}
-                                                <input name="title" required maxlength="255" value="{{ old('_form') === $editKey ? (is_string(old('title')) ? old('title') : '') : $section->title }}" class="mt-1 block w-full rounded-lg border-line text-xs shadow-2xs focus:border-brand focus:ring-brand">
-                                            </label>
-                                            <button class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition cursor-pointer">{{ __('Save Section') }}</button>
-                                        </form>
-                                    </details>
-
-                                    <details class="bg-surface p-3 rounded-lg border border-line" @if ($errors->any() && old('_form') === $createKey) open @endif>
-                                        <summary class="cursor-pointer text-xs font-semibold text-brand hover:text-brand-hover">{{ __('Add Lesson') }}</summary>
-                                        <form method="POST" action="{{ route('communities.lessons.store', [$community, $course, $section]) }}" class="mt-3 space-y-3 pt-2 border-t border-line/60">
-                                            @csrf
-                                            <input type="hidden" name="_form" value="{{ $createKey }}">
-                                            <x-classroom-lesson-fields :form-key="$createKey" :course="$course" :community="$community" />
-                                            <div class="flex justify-end pt-1">
-                                                <x-primary-button>
-                                                    {{ __('Create Lesson') }}
-                                                </x-primary-button>
-                                            </div>
-                                        </form>
-                                    </details>
-                                </div>
-                            </div>
-                        @endif
 
                         <ul>
                             @forelse ($section->lessons as $lesson)
@@ -311,7 +175,7 @@
                                             <span class="outline-row__state outline-row__state--none" aria-hidden="true"></span>
                                         @endif
                                         <span class="min-w-0 flex-1 break-words">{{ $lesson->title }}</span>
-                                        @if ($lesson->video_url)
+                                        @if ($lesson->hasVideo())
                                             <span class="inline-flex shrink-0 items-center gap-1 text-xs text-muted">
                                                 <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.34-5.89a1.5 1.5 0 000-2.54L6.3 2.84z"/></svg>
                                                 {{ __('Video') }}
@@ -327,7 +191,6 @@
                                             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md {{ $lesson->isPublished() ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
                                                 {{ __($lesson->status) }}
                                             </span>
-                                            <x-classroom-reorder :ids="$section->lessons->modelKeys()" :id="$lesson->id" :action="route('communities.lessons.reorder', [$community, $course, $section])" />
                                         </div>
                                     @endif
                                 </li>
