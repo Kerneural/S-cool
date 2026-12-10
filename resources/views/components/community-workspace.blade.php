@@ -5,7 +5,7 @@
 
 @php
     $user = auth()->user();
-    $isCreatorTab = in_array($activeTab, ['overview', 'orders', 'reports', 'invitations', 'referrals', 'members', 'settings', 'proof-of-work', 'courses']);
+    $isCreatorTab = in_array($activeTab, ['overview', 'analytics', 'orders', 'reports', 'invitations', 'referrals', 'members', 'settings', 'proof-of-work', 'courses']);
 @endphp
 
 <div data-community-workspace class="min-w-0 space-y-4">
@@ -74,6 +74,12 @@
                            @if ($activeTab === 'overview') aria-current="page" @endif
                            class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'overview' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
                             {{ __('Overview') }}
+                        </a>
+
+                        <a href="{{ route('communities.manage.analytics', $community) }}"
+                           @if ($activeTab === 'analytics') aria-current="page" @endif
+                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'analytics' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                            {{ __('Analytics') }}
                         </a>
 
                         <a href="{{ route('communities.classroom.index', [$community, 'manage' => 1]) }}"

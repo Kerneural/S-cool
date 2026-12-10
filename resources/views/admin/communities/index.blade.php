@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-wrap justify-between items-center gap-3">
             <div>
                 <h1 class="font-bold text-xl text-slate-900 leading-tight">
                     {{ __('Platform Administration — Communities') }}
@@ -9,10 +9,16 @@
                     {{ __('Platform-level oversight and access control. Actions are immutably logged for audit.') }}
                 </p>
             </div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-brand-600"></span>
-                {{ __('Platform Admin') }}
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.reports.index') }}"
+                   class="inline-flex min-h-10 items-center px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface border border-line text-ink hover:bg-slate-50 transition">
+                    {{ __('Analytics & Reports') }}
+                </a>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-brand-600"></span>
+                    {{ __('Platform Admin') }}
+                </span>
+            </div>
         </div>
     </x-slot>
 
