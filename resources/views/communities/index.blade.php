@@ -162,12 +162,12 @@
 
                                         <!-- Status Pill -->
                                         @if ($community->isActive())
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/20 backdrop-blur-md text-emerald-300 border border-emerald-500/30 shadow-xs">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50/95 backdrop-blur-md text-emerald-700 border border-emerald-200 shadow-xs">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>
                                                 {{ __($community->status) }}
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/20 backdrop-blur-md text-amber-300 border border-amber-500/40 shadow-xs">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50/95 backdrop-blur-md text-amber-800 border border-amber-200 shadow-xs">
                                                 {{ __($community->status) }}
                                             </span>
                                         @endif
