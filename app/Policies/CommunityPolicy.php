@@ -56,6 +56,17 @@ class CommunityPolicy
     }
 
     /**
+     * Determine whether the user can view community analytics and financial metrics.
+     * Regular members and unauthorized users receive 403 Forbidden.
+     */
+    public function viewAnalytics(User $user, Community $community): Response
+    {
+        return $community->isActive() && $community->isCreator($user)
+            ? Response::allow()
+            : Response::deny(__('You are not authorized to view analytics for this community.'));
+    }
+
+    /**
      * Hard deletion is not supported; archiving needs a separate state action.
      */
     public function delete(User $user, Community $community): bool

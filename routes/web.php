@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\CommunityController as AdminCommunityController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\CommunityAnalyticsController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityCoverController;
 use App\Http\Controllers\CommunityInvitationController;
@@ -96,6 +98,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/communities/{community:slug}/cover', [CommunityCoverController::class, 'store'])->name('communities.cover.store');
     Route::scopeBindings()->group(function () {
         Route::get('/communities/{community:slug}/manage', [CreatorOverviewController::class, 'index'])->name('communities.manage');
+        Route::get('/communities/{community:slug}/manage/analytics', [CommunityAnalyticsController::class, 'index'])->name('communities.manage.analytics');
         Route::get('/communities/{community:slug}/orders', [CommunityOrderController::class, 'index'])->name('communities.orders.index');
         Route::get('/communities/{community:slug}/referrals', [ReferralController::class, 'creatorIndex'])->name('communities.referrals.index');
         Route::post('/communities/{community:slug}/referrals/request', [ReferralController::class, 'requestInvitation'])->middleware(['verified', 'throttle:10,1'])->name('communities.referrals.request');
@@ -208,6 +211,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'verified', 'platform-admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/communities', [AdminCommunityController::class, 'index'])->name('communities.index');
+    Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
     Route::post('/communities/{community}/suspend', [AdminCommunityController::class, 'suspend'])->name('communities.suspend');
     Route::post('/communities/{community}/reactivate', [AdminCommunityController::class, 'reactivate'])->name('communities.reactivate');
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsPlatformAdmin;
+use App\Http\Middleware\TrackAnalyticsVisit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'platform-admin' => EnsureUserIsPlatformAdmin::class,
+        ]);
+
+        $middleware->web(append: [
+            TrackAnalyticsVisit::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
