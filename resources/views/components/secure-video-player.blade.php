@@ -1,5 +1,6 @@
 @props([
     'url' => null,
+    'embedCode' => null,
     'title' => 'Video Player',
     'class' => '',
     'community' => null,
@@ -36,6 +37,14 @@
             if (! str_contains($url, 'signature=')) {
                 $streamUrl = \App\Http\Controllers\SecureVideoStreamController::signedUrl($rawPath, 15, $community, $lesson);
             }
+        }
+    }
+
+    if (! $embedUrl && ! $isDirectMedia && $embedCode) {
+        $parsedEmbed = \App\Services\SafeEmbedFilter::parse($embedCode);
+        if ($parsedEmbed !== null) {
+            $embedUrl = $parsedEmbed['embed_url'];
+            $provider = $parsedEmbed['provider'];
         }
     }
 

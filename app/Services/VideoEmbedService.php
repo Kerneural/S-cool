@@ -46,9 +46,9 @@ class VideoEmbedService
         $query = $parsed['query'] ?? '';
 
         // Strict host checking - exact match only, no lookalike domains
-        if ($host === 'youtube.com' || $host === 'www.youtube.com' || $host === 'm.youtube.com') {
+        if ($host === 'youtube.com' || $host === 'www.youtube.com' || $host === 'm.youtube.com' || $host === 'youtube-nocookie.com' || $host === 'www.youtube-nocookie.com') {
             $videoId = null;
-            if ($path === '/watch') {
+            if ($path === '/watch' && ! str_contains($host, 'nocookie')) {
                 parse_str($query, $queryParams);
                 $videoId = $queryParams['v'] ?? null;
             } elseif (preg_match('#^/(?:embed|v)/([a-zA-Z0-9_-]{11})$#', $path, $matches)) {

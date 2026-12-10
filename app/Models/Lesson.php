@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\SafeEmbedFilter;
 use App\Services\VideoEmbedService;
 use Database\Factories\LessonFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,7 @@ class Lesson extends Model
         'title',
         'content',
         'video_url',
+        'embed_code',
         'status',
         'order',
         'is_practical',
@@ -69,12 +71,24 @@ class Lesson extends Model
 
     public function getEmbedUrlAttribute(): ?string
     {
-        return VideoEmbedService::getEmbedUrl($this->video_url);
+        return VideoEmbedService::getEmbedUrl($this->video_url)
+            ?? SafeEmbedFilter::extractEmbedUrl($this->embed_code);
     }
 
     public function getProviderUrlAttribute(): ?string
     {
-        return VideoEmbedService::getProviderUrl($this->video_url);
+        return VideoEmbedService::getProviderUrl($this->video_url)
+            ?? SafeEmbedFilter::extractProviderUrl($this->embed_code);
+    }
+
+    public function getSanitizedEmbedHtmlAttribute(): ?string
+    {
+        return SafeEmbedFilter::sanitize($this->embed_code);
+    }
+
+    public function hasVideo(): bool
+    {
+        return filled($this->video_url) || filled($this->embed_code);
     }
 
     public function scopePublished(Builder $query): Builder

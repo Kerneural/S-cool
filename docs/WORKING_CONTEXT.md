@@ -2,6 +2,34 @@
 
 A checkpoint is historical context, not current Linear/Git/runtime evidence. Verify HEAD, status and source before resuming. Preserve separate issue sections.
 
+## EUR-87: Learner vs Creator Course Separation, Dedicated Lesson Editor & Safe Embed (2026-12-10)
+
+- Authority & Scope: Linear issue `EUR-87` (`M15`, `High`, Due `2027-01-08`, `In Progress`). Branch `eur-87-learner-creator-course-separation` from `main` (`6cb24f4`), zero file overlap with `EUR-86` PR #94.
+- Delivered:
+  1. Learner vs Creator View Separation (`resources/views/classroom/courses/show.blade.php`, `resources/views/classroom/lessons/show.blade.php`):
+     - Preserved prominent `"Quản lý khóa học"` header CTA on course view and removed inline course/section/lesson admin forms and reorder controls from learner course and lesson views.
+     - Added compact creator links (`Chỉnh sửa bài học`, `Quản lý khóa học`) on the lesson header; removed bottom inline `Edit Lesson Details` drawer.
+  2. Dedicated Full-Page Lesson Editor & Authorization (`routes/web.php`, `app/Http/Controllers/LessonController.php`, `resources/views/classroom/lessons/edit.blade.php`, `resources/views/classroom/courses/manage.blade.php`):
+     - Added route `GET /communities/{community:slug}/manage/courses/{course}/lessons/{lesson}/edit` (`communities.manage.lessons.edit`) protected by strict ancestry checks and `CoursePolicy::update` (`denyAsNotFound` -> `404` for unauthorized learners/outsiders).
+     - Added spacious full-page editor reusing `<x-classroom-lesson-fields>` with full-width preview tab and entry button `"Mở trình soạn thảo toàn trang"` from the 2-column course manager.
+  3. Safe Embed Sanitization & Responsive 16:9 Render (`database/migrations/2026_12_10_000001_add_embed_code_to_lessons_table.php`, `app/Services/SafeEmbedFilter.php`, `app/Services/VideoEmbedService.php`, `app/Models/Lesson.php`, `resources/views/components/classroom-lesson-fields.blade.php`, `resources/views/components/secure-video-player.blade.php`, `lang/modules/classroom/vi.json`):
+     - Added nullable `lessons.embed_code` column via additive migration.
+     - Implemented `SafeEmbedFilter` using `DOMDocument` (`LIBXML_NONET`) + `VideoEmbedService` HTTPS whitelist (YouTube, `youtube-nocookie.com`, Vimeo, Loom), reconstructing a canonical hardened `<iframe>` (`sandbox`, `referrerpolicy`) while stripping `<script>`, `onload`/`onerror`/`srcdoc`, and rejecting non-whitelisted origins via validation.
+     - Rendered both `video_url` links and sanitized `embed_code` inside the responsive `aspect-video` 16:9 player container.
+  4. Tests (`tests/Feature/LearnerCourseSeparationTest.php`, `tests/Feature/ClassroomRegressionTest.php`):
+     - Covered AC-01 through AC-06, Stored XSS payloads, non-whitelisted origin rejection, and unauthorized `404` checks; updated `ClassroomRegressionTest` to verify form/label integrity on `manage.courses.show` and `manage.lessons.edit` (including `embed_code`).
+- Verification & Evidence:
+  - Guarded MySQL `scool_test` full suite (`php -d memory_limit=512M artisan test --compact --fail-on-skipped --fail-on-empty-test-suite`): **196 passed (5,876 assertions)**, 0 skipped, 211.66s.
+  - Code style (`vendor/bin/pint --test`): **PASS (360 files)**.
+  - Static analysis (`APP_ENV=testing DB_DATABASE=scool_test vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=512M --no-progress`): **PASS (`[OK] No errors`)**.
+  - JS unit tests (`node --test tests/js/*.test.mjs`): **90/90 PASS**.
+  - Frontend build (`npm run build`): **PASS (5.11s)**.
+  - Diff check (`git diff --check`): **PASS**.
+  - Manual Chrome DevTools (`127.0.0.1:8080`, Desktop `1280x800` & Mobile `375x812` device emulation): AC-01, AC-02, AC-04 (XSS payload stripped cleanly), AC-05 (16:9 render, 0 console errors, 0 horizontal overflow); temporary QA fixtures cleaned up transactionally; sanitized screenshots uploaded to Linear comment `59a74c9a-07ee-4df8-b4cf-e72d0cb2b8e4`.
+- Known Limits / Next Actions:
+  - `composer audit --locked` reports 34 pre-existing advisories inherited from `main` (`6cb24f4`) until `EUR-86` PR #94 (`bbb0e81`) merges into `main` and `main` is merged/rebased into this branch.
+  - Pending: PR creation, GitHub Actions CI green after `main` sync, and independent review.
+
 ## Owner-approved inbox delivery follow-up - 2026-11-03
 
 - Authority: owner approved the investigated Enter/polling/panel/locale/timezone proposal

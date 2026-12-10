@@ -39,6 +39,12 @@
         <input id="{{ $formKey }}-video-url" type="url" name="video_url" maxlength="500" value="{{ $value('video_url', $lesson?->video_url) }}" placeholder="https://www.youtube.com/watch?v=..." class="block w-full border-slate-300 focus:border-brand-500 focus:ring-brand-500 rounded-xl shadow-xs text-sm text-ink placeholder-slate-400 p-2.5">
     </div>
 
+    <div>
+        <label for="{{ $formKey }}-embed-code" class="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">{{ __('Mã nhúng video (iframe từ YouTube, Vimeo hoặc Loom)') }}</label>
+        <textarea id="{{ $formKey }}-embed-code" name="embed_code" maxlength="2000" rows="3" placeholder='<iframe src="https://www.youtube.com/embed/..." allowfullscreen></iframe>' class="block w-full border-slate-300 focus:border-brand-500 focus:ring-brand-500 rounded-xl shadow-xs text-sm font-mono text-ink placeholder-slate-400 p-2.5">{{ $value('embed_code', $lesson?->embed_code) }}</textarea>
+        <p class="text-xs text-muted mt-1">{{ __('Tùy chọn: dán thẻ iframe từ YouTube, Vimeo hoặc Loom. Hệ thống tự động loại bỏ script và thuộc tính không an toàn.') }}</p>
+    </div>
+
     <div
         x-data="lessonAuthoring({
             previewUrl: @js($resolvedPreviewUrl),
@@ -203,7 +209,7 @@
             <svg class="w-3.5 h-3.5 text-brand-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span>{{ __('Để đính kèm tài liệu tham khảo hoặc liên kết bài học khác, hãy chèn cú pháp: [Tên tài nguyên](URL).') }}</span>
         </p>
-        <p class="text-xs text-muted mt-1">{{ __('Cung cấp nội dung văn bản hoặc đường dẫn video hợp lệ. Không hỗ trợ thẻ iframe HTML.') }}</p>
+        <p class="text-xs text-muted mt-1">{{ __('Cung cấp nội dung văn bản, đường dẫn video hoặc mã nhúng iframe hợp lệ từ YouTube, Vimeo, Loom.') }}</p>
     </div>
 
     <div x-data="{ isPractical: @js($practical) }" class="space-y-3 pt-2 border-t border-slate-100">

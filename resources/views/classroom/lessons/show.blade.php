@@ -29,15 +29,29 @@
                     <span aria-hidden="true" class="text-slate-300">/</span>
                     <a href="{{ route('communities.courses.show', [$community, $course]) }}" class="min-w-0 break-words underline-offset-4 transition-colors duration-150 hover:text-brand hover:underline">{{ $course->title }}</a>
                 </nav>
-                <div class="flex flex-wrap items-center gap-2">
-                    @if ($lesson->section)
-                        <span class="text-xs font-semibold uppercase tracking-wide text-brand">{{ $lesson->section->title }}</span>
-                    @endif
-                    @if ($lesson->isPractical())
-                        <span class="rounded-md bg-teal-100 px-2 py-0.5 text-[11px] font-semibold text-teal-800">{{ __('Practical') }}</span>
-                    @endif
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($lesson->section)
+                            <span class="text-xs font-semibold uppercase tracking-wide text-brand">{{ $lesson->section->title }}</span>
+                        @endif
+                        @if ($lesson->isPractical())
+                            <span class="rounded-md bg-teal-100 px-2 py-0.5 text-[11px] font-semibold text-teal-800">{{ __('Practical') }}</span>
+                        @endif
+                        @if ($isCreator)
+                            <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $lesson->isPublished() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">{{ __($lesson->status) }}</span>
+                        @endif
+                    </div>
                     @if ($isCreator)
-                        <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $lesson->isPublished() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">{{ __($lesson->status) }}</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('communities.manage.lessons.edit', [$community, $course, $lesson]) }}"
+                               class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand transition-colors hover:bg-teal-100">
+                                <span>{{ __('Chỉnh sửa bài học') }}</span>
+                            </a>
+                            <a href="{{ route('communities.manage.courses.show', [$community, $course, 'lesson' => $lesson->id]) }}"
+                               class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-50">
+                                <span>{{ __('Quản lý khóa học') }}</span>
+                            </a>
+                        </div>
                     @endif
                 </div>
                 <h1 class="break-words text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">{{ $lesson->title }}</h1>
@@ -139,7 +153,7 @@
                                                         <span class="outline-row__state outline-row__state--none" aria-hidden="true"></span>
                                                     @endif
                                                     <span class="min-w-0 flex-1 break-words">{{ $item->title }}</span>
-                                                    @if ($item->video_url)
+                                                    @if ($item->hasVideo())
                                                         <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.34-5.89a1.5 1.5 0 000-2.54L6.3 2.84z"/></svg>
                                                         <span class="sr-only">{{ __('(video)') }}</span>
                                                     @endif
@@ -159,10 +173,10 @@
 
             <!-- Reading column: media, article, practical work, then one action region -->
             <div class="lesson-layout__main min-w-0 space-y-8">
-                @if ($lesson->embed_url || $lesson->video_url)
+                @if ($lesson->embed_url || $lesson->hasVideo())
                     <div x-data="{ showVideo: true }" class="space-y-2">
                         <div x-show="showVideo">
-                            <x-secure-video-player :url="$lesson->video_url" :title="$lesson->title" :community="$community" :lesson="$lesson" />
+                            <x-secure-video-player :url="$lesson->video_url" :embed-code="$lesson->embed_code" :title="$lesson->title" :community="$community" :lesson="$lesson" />
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                             <div class="flex flex-wrap items-center gap-2">
@@ -193,7 +207,7 @@
                 @if ($lessonHtml !== '')
                     {{-- Trusted output: produced only by the configured safe renderer (raw HTML stripped, unsafe links removed). --}}
                     <article class="lesson-prose">{!! $lessonHtml !!}</article>
-                @elseif (! ($lesson->embed_url || $lesson->video_url))
+                @elseif (! ($lesson->embed_url || $lesson->hasVideo()))
                     <p class="text-sm text-muted">{{ __('No text notes for this lesson.') }}</p>
                 @endif
 
@@ -249,28 +263,5 @@
                 </section>
             </div>
         </div>
-
-        <!-- Creator Edit Lesson Drawer / Details -->
-        @if ($isCreator)
-            <details class="mt-8 rounded-xl bg-surface p-6 shadow-2xs border border-line" @if ($errors->any() && old('_form') === 'edit-lesson') open @endif>
-                <summary class="cursor-pointer font-semibold text-sm text-brand hover:text-brand-hover flex items-center justify-between">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        <span>{{ __('Edit Lesson Details') }}</span>
-                    </span>
-                    <span class="text-xs text-muted font-normal">{{ __('Click to expand') }}</span>
-                </summary>
-                <form method="POST" action="{{ route('communities.lessons.update', [$community, $course, $lesson->section, $lesson]) }}" class="mt-5 space-y-4 pt-4 border-t border-line/60">
-                    @csrf @method('PUT')
-                    <input type="hidden" name="_form" value="edit-lesson">
-                    <x-classroom-lesson-fields form-key="edit-lesson" :lesson="$lesson" :course="$course" :community="$community" />
-                    <div class="flex justify-end pt-2">
-                        <x-primary-button>
-                            {{ __('Save Lesson') }}
-                        </x-primary-button>
-                    </div>
-                </form>
-            </details>
-        @endif
     </div>
 </x-app-layout>
