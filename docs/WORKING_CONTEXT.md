@@ -6553,3 +6553,25 @@ The owner requested publishing the latest submitted improvements and local corre
 - Browser: Chrome smoke covered live query updates, focused input, Classroom Enter, scoped typeahead and full-content empty/recovery/Courses states. Nine sanitized screenshots cover all three search surfaces at 375/768/1280 CSS px without document overflow. Browser-URL safety enforcement then stopped computer use; real 200% zoom, actual network/offline behavior, playback seek/replay and motion recording remain unverified on this follow-up. Existing historical screenshots are not final-candidate evidence.
 - Evidence corrections: replaced unsupported blanket PASS/peer-review claims, corrected stack/source inventory and safely quoted the 20-lesson CSV. Landing customer examples and feature copy no longer imply unsupported customer endorsements, adoption metrics or verified certification. Independent peer exercises, second receiving machine, media rights, owner visual/UAT and applicable browser gates remain open. Do not mark M13 or the linked issues Done from code publication alone.
 - Publication contents: scoped application/seeder/search code, regression tests, README, this checkpoint, existing evidence documents, the public historical catalog baseline, and nine sanitized browser captures. No credentials, database dumps, personal reports/templates/notebooks, runtime overrides or raw logs are included. Next step is branch commit/push, PR creation and required CI/review; append publication identity after the commit exists.
+
+## EUR-93 Synchronized Automated Scheduled Webinar Engine & Autoplay Handler — 2026-12-11
+
+- Branch: `eur-93-automated-scheduled-webinar`, base `main` (`6cb24f4`).
+- Scope implemented:
+  - Additive migration `2026_12_11_000002_add_automated_webinar_fields_to_events_table.php` adds `event_type` (`STANDARD` / `AUTOMATED_WEBINAR`) and `webinar_video_url` to `events`, preserving 100% backward compatibility with existing standard events.
+  - Server-side UTC sync: `App\Services\AutomatedWebinarSyncService` computes authoritative `PRE_EVENT` / `LIVE` / `ENDED` / `CANCELLED` states, elapsed offsets, and overflow-safe countdown strings immune to client system clock manipulation; exposed via `EventController::show` and `GET /communities/{community:slug}/events/{event}/sync` (`Cache-Control: no-store`, gated by `EventPolicy::view`).
+  - Frontend Alpine player: `resources/js/automated-webinar-player.js` (registered as `automatedWebinarPlayer` in `resources/js/app.js`) anchors playback to `serverNowMs + monotonic performance.now()`, auto-transitions `PRE_EVENT -> LIVE -> ENDED`, aligns late attendees within `<= 2s` drift, locks attendee scrubbing (`seeking` revert + `ratechange` playbackRate lock + no native `<video controls>`), handles browser Autoplay `NotAllowedError` gracefully with muted fallback + prominent `Bật âm thanh` overlay or `Vào phòng phát sóng` gesture CTA, and dispatches `webinar-timeupdate` for `EUR-95` compatibility.
+  - Views & localization: updated `communities/events/{create,edit,show}.blade.php` and added Vietnamese labels in `lang/modules/community/vi.json`.
+- QA self-critique fixes verified before final run:
+  - Replaced `gmdate('H:i:s', $remaining)` in SSR waiting room with `AutomatedWebinarSyncService::formatCountdown()` to avoid 24-hour wrap-around for events scheduled > 24 hours ahead.
+  - Added `ratechange` listener locking `video.playbackRate = 1` during live automated webinars so attendees cannot fast-forward ahead of the communal schedule.
+  - Deferred `alignVideoToOffset()` until `loadedmetadata` when `video.readyState < 1` and ignored `AbortError` from `video.play()` so slow remote MP4 buffering cannot falsely lock the player in `autoplayBlocked`.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **96/96 PASS** (includes 6 tests in `tests/js/automated-webinar-player.test.mjs`).
+  - `AutomatedWebinarSyncTest` + `VietnameseLocaleTest`: **12/12 PASS (3,572 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **196 passed (5,904 assertions, 0 skipped, 197.05s)**.
+  - `pint --test`: PASS (360 files); `phpstan analyse`: PASS (0 errors / 151 files); `npm run build`: PASS (4.06s); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Additive migration has not yet been applied to local dev DB `scool` (awaiting explicit authorization).
+  - Manual two-window staggered browser sync & unmute verification pending dev migration.
+  - Commit, push, Draft PR, and Linear updates await explicit authorization.

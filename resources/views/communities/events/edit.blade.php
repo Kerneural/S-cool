@@ -23,7 +23,10 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('communities.events.update', [$community, $event]) }}" class="space-y-5">
+                <form method="POST"
+                      action="{{ route('communities.events.update', [$community, $event]) }}"
+                      x-data="{ eventType: @js(old('event_type', $event->event_type ?? \App\Models\Event::TYPE_STANDARD)) }"
+                      class="space-y-5">
                     @csrf
                     @method('PUT')
 
@@ -31,6 +34,15 @@
                         <x-input-label for="title" :value="__('Event Title')" />
                         <x-text-input id="title" name="title" type="text" class="mt-1 block w-full" :value="old('title', $event->title)" required />
                         <x-input-error :messages="$errors->get('title')" class="mt-2" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="event_type" :value="__('Event Type')" />
+                        <select id="event_type" name="event_type" x-model="eventType" class="mt-1 block w-full border-slate-300 focus:border-brand-500 focus:ring-brand-500 rounded-xl shadow-xs text-sm text-ink p-2.5">
+                            <option value="{{ \App\Models\Event::TYPE_STANDARD }}">{{ __('Standard Live Event') }}</option>
+                            <option value="{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}">{{ __('Automated Scheduled Webinar') }}</option>
+                        </select>
+                        <x-input-error :messages="$errors->get('event_type')" class="mt-2" />
                     </div>
 
                     <div>
@@ -59,7 +71,14 @@
                         </div>
                     </div>
 
-                    <div>
+                    <div x-show="eventType === '{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}'" x-cloak>
+                        <x-input-label for="webinar_video_url" :value="__('Webinar Video Source URL (HTTPS)')" />
+                        <x-text-input id="webinar_video_url" name="webinar_video_url" type="url" class="mt-1 block w-full" :value="old('webinar_video_url', $event->webinar_video_url)" placeholder="https://cdn.example.com/webinars/session.mp4" x-bind:required="eventType === '{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}'" />
+                        <p class="text-xs text-muted mt-1">{{ __('Direct HTTPS video link (MP4/WebM) for synchronized scheduled playback.') }}</p>
+                        <x-input-error :messages="$errors->get('webinar_video_url')" class="mt-2" />
+                    </div>
+
+                    <div x-show="eventType !== '{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}'">
                         <x-input-label for="meeting_url" :value="__('External Meeting Link')" />
                         <x-text-input id="meeting_url" name="meeting_url" type="url" class="mt-1 block w-full" :value="old('meeting_url', $event->meeting_url)" placeholder="https://meet.google.com/xyz-abc-def" />
                         <x-input-error :messages="$errors->get('meeting_url')" class="mt-2" />
