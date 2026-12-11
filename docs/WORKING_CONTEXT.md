@@ -6553,3 +6553,23 @@ The owner requested publishing the latest submitted improvements and local corre
 - Browser: Chrome smoke covered live query updates, focused input, Classroom Enter, scoped typeahead and full-content empty/recovery/Courses states. Nine sanitized screenshots cover all three search surfaces at 375/768/1280 CSS px without document overflow. Browser-URL safety enforcement then stopped computer use; real 200% zoom, actual network/offline behavior, playback seek/replay and motion recording remain unverified on this follow-up. Existing historical screenshots are not final-candidate evidence.
 - Evidence corrections: replaced unsupported blanket PASS/peer-review claims, corrected stack/source inventory and safely quoted the 20-lesson CSV. Landing customer examples and feature copy no longer imply unsupported customer endorsements, adoption metrics or verified certification. Independent peer exercises, second receiving machine, media rights, owner visual/UAT and applicable browser gates remain open. Do not mark M13 or the linked issues Done from code publication alone.
 - Publication contents: scoped application/seeder/search code, regression tests, README, this checkpoint, existing evidence documents, the public historical catalog baseline, and nine sanitized browser captures. No credentials, database dumps, personal reports/templates/notebooks, runtime overrides or raw logs are included. Next step is branch commit/push, PR creation and required CI/review; append publication identity after the commit exists.
+
+## EUR-95 Simulated Viewers Dynamic & Scheduled Timeline Chat Script (Decoupled Core) — 2026-12-11
+
+- Branch: `eur-95-webinar-simulated-engagement`, base `main` (`6cb24f4`).
+- Dependency note: `EUR-93` (Synchronized Automated Scheduled Webinar Engine & Autoplay Handler) is currently `Backlog`; this increment delivers the complete decoupled `EUR-95` engine, service, validation contract, Blade/Alpine component, and tests with zero schema/route overlap with `EUR-93`.
+- Scope implemented:
+  - Backend service & validation: `App\Services\WebinarSimulatedEngagementService` (viewer dynamics bounds/curve matching JS, chronological timeline sanitization, late-joiner filtering `visibleTimelineAt`, strict HTML escaping helper `escapeForHtml`, component payload builder) and `App\Http\Requests\StoreWebinarSimulatedEngagementRequest`.
+  - Frontend Alpine engine & Blade component: `resources/js/webinar-simulated-chat.js` (registered as `webinarSimulatedChat` in `resources/js/app.js`) and `resources/views/components/webinar-simulated-chat.blade.php` (`design.md` tokens, `tabular-nums` viewer badge, strict `x-text` binding with zero `x-html`, accessible `<label for="...">`, UTF-8 safe avatar initials, `prefers-reduced-motion` scroll handling, interval/listener teardown in `destroy()`).
+  - Localization: Vietnamese UI labels added to `lang/modules/community/vi.json` with zero cross-catalog duplicates.
+- QA self-critique fixes verified before final run:
+  - Disambiguated duplicate scripted `id` values in `normalizeTimeline()` to prevent silent message drops or Alpine `:key` collisions.
+  - Throttled viewer-count updates during rapid 4Hz HTML5 `<video>` `timeupdate` bursts to respect `tick_interval_ms` and prevent unnatural count jitter (`AC-01`).
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **97/97 PASS** (including 7 tests in `tests/js/webinar-simulated-chat.test.mjs`).
+  - `WebinarSimulatedEngagementTest` + `VietnameseLocaleTest`: **13/13 PASS (4,023 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **192 passed (6,363 assertions, 0 skipped, 199.11s)**.
+  - `pint --test`: PASS (360 files); `phpstan analyse`: PASS (0 errors / 152 files); `npm run build`: PASS (4.23s); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Live 3-minute webinar session visual observation awaits `EUR-93` webinar player page integration.
+  - Commit, push, Draft PR, and Linear updates await explicit authorization.
