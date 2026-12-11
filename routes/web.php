@@ -164,6 +164,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/communities/{community:slug}/events/create', [EventController::class, 'create'])->name('communities.events.create');
         Route::post('/communities/{community:slug}/events', [EventController::class, 'store'])->name('communities.events.store');
         Route::get('/communities/{community:slug}/events/{event}', [EventController::class, 'show'])->name('communities.events.show');
+        Route::get('/communities/{community:slug}/events/{event}/sync', [EventController::class, 'sync'])->name('communities.events.sync');
         Route::get('/communities/{community:slug}/events/{event}/edit', [EventController::class, 'edit'])->name('communities.events.edit');
         Route::put('/communities/{community:slug}/events/{event}', [EventController::class, 'update'])->name('communities.events.update');
         Route::post('/communities/{community:slug}/events/{event}/cancel', [EventController::class, 'cancel'])->name('communities.events.cancel');
