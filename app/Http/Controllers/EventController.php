@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Community;
 use App\Models\Event;
 use App\Services\AutomatedWebinarSyncService;
+use App\Services\WebinarSimulatedEngagementService;
 use App\Support\EventWallTime;
 use Carbon\Carbon;
 use Closure;
@@ -254,6 +255,9 @@ class EventController extends Controller
                     $fail(__('The webinar video link must not contain credentials.'));
                 }
             }],
+            'min_viewers' => ['nullable', 'integer', 'min:0', 'max:'.WebinarSimulatedEngagementService::MAX_VIEWERS_CEILING],
+            'max_viewers' => ['nullable', 'integer', 'gte:min_viewers', 'max:'.WebinarSimulatedEngagementService::MAX_VIEWERS_CEILING],
+            'simulated_chat_script_json' => ['nullable', 'string', 'max:100000'],
         ]);
         $start = EventWallTime::toUtc($validated['starts_at'], $validated['timezone'], 'starts_at');
         $end = EventWallTime::toUtc($validated['ends_at'], $validated['timezone'], 'ends_at');
@@ -262,11 +266,44 @@ class EventController extends Controller
         }
 
         $eventType = $validated['event_type'] ?? Event::TYPE_STANDARD;
+        $engagementService = app(WebinarSimulatedEngagementService::class);
+        $simulatedViewerConfig = null;
+        $simulatedChatScript = null;
+
+        if ($eventType === Event::TYPE_AUTOMATED_WEBINAR) {
+            if (isset($validated['min_viewers']) || isset($validated['max_viewers'])) {
+                $min = (int) ($validated['min_viewers'] ?? 0);
+                $max = (int) ($validated['max_viewers'] ?? $min);
+                $simulatedViewerConfig = $engagementService->normalizeViewerConfig([
+                    'min_viewers' => $min,
+                    'max_viewers' => max($min, $max),
+                ]);
+            }
+
+            $rawJson = is_string($validated['simulated_chat_script_json'] ?? null)
+                ? trim($validated['simulated_chat_script_json'])
+                : '';
+
+            if ($rawJson !== '') {
+                $decoded = json_decode($rawJson, true);
+                if (! is_array($decoded) || ! array_is_list($decoded)) {
+                    throw ValidationException::withMessages([
+                        'simulated_chat_script_json' => __('The scripted chat timeline must be valid JSON array.'),
+                    ]);
+                }
+
+                $simulatedChatScript = $engagementService->sanitizeTimeline($decoded);
+            }
+        }
+
+        unset($validated['min_viewers'], $validated['max_viewers'], $validated['simulated_chat_script_json']);
 
         return [
             ...$validated,
             'event_type' => $eventType,
             'webinar_video_url' => $eventType === Event::TYPE_AUTOMATED_WEBINAR ? ($validated['webinar_video_url'] ?? null) : null,
+            'simulated_viewer_config' => $simulatedViewerConfig,
+            'simulated_chat_script' => $simulatedChatScript,
             'starts_at' => $start,
             'ends_at' => $end,
         ];

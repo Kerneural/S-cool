@@ -6614,3 +6614,18 @@ The owner requested publishing the latest submitted improvements and local corre
 - Pending / Unverified:
   - Manual browser verification of buffering/retry UI and HLS `.m3u8` playback (Desktop `1280×800` & Mobile `375×812`).
   - Commit, push, Draft PR, and Linear `EUR-98` updates await explicit authorization.
+
+## EUR-95 Integration onto EUR-98 (Stacked EUR-93 -> EUR-98 -> EUR-95) — 2026-12-12
+
+- Branch: `eur-95-webinar-simulated-engagement`, merged `eur-98-webinar-large-video-streaming` (`ec3d3c6`) cleanly (`cc590fa`).
+- Scope added:
+  - Additive migration `2026_12_12_000001_add_simulated_engagement_fields_to_events_table.php` adds nullable JSON columns `simulated_viewer_config` and `simulated_chat_script` to `events`.
+  - Updated `Event` (`casts()` array + `$fillable`) and `EventController::validateInput()` to validate/persist `min_viewers`, `max_viewers`, and `simulated_chat_script_json` via `WebinarSimulatedEngagementService::sanitizeTimeline()`.
+  - Mounted `<x-webinar-simulated-chat>` beside `automatedWebinarPlayer` in `resources/views/communities/events/show.blade.php` (`lg:col-span-8` video + `lg:col-span-4` chat) wired to live `@webinar-timeupdate` events, plus optional host configuration fields in `create.blade.php` / `edit.blade.php` and Vietnamese labels in `lang/modules/community/vi.json`.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **105/105 PASS (624ms)** (covers both `automated-webinar-player.test.mjs` and `webinar-simulated-chat.test.mjs`).
+  - `WebinarSimulatedEngagementTest` + `AutomatedWebinarSyncTest` + `VietnameseLocaleTest`: **18/18 PASS (4,134 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **201 passed (6,436 assertions, 0 skipped, 236.46s)**.
+  - `pint --test`: PASS (364 files); `phpstan analyse`: PASS (0 errors / 153 files); `npm run build`: PASS (4.96s); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Additive migration on dev DB `scool`, manual 3-screenshot capture (`Figure 1.1a`, `1.1b`, `1.2a`), commit/push, and updating PR base to `eur-98-webinar-large-video-streaming` await explicit authorization.

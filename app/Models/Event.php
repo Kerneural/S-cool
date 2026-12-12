@@ -33,6 +33,8 @@ class Event extends Model
         'timezone',
         'meeting_url',
         'webinar_video_url',
+        'simulated_viewer_config',
+        'simulated_chat_script',
         'event_type',
         'status',
     ];
@@ -57,6 +59,8 @@ class Event extends Model
         return [
             'starts_at' => UtcDateTime::class,
             'ends_at' => UtcDateTime::class,
+            'simulated_viewer_config' => 'array',
+            'simulated_chat_script' => 'array',
         ];
     }
 

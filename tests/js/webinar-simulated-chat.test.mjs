@@ -203,14 +203,14 @@ test('UTF-8 Vietnamese initials, avatarColor, timestamp formatting, and destroy 
     assert.equal(formatTimestamp(65), '01:05');
     assert.equal(formatTimestamp(3661), '01:01:01');
 
-    let removedEvent = null;
+    const removedEvents = [];
     const fakeEl = {
         listeners: {},
         addEventListener(name, fn) {
             this.listeners[name] = fn;
         },
         removeEventListener(name) {
-            removedEvent = name;
+            removedEvents.push(name);
             delete this.listeners[name];
         },
     };
@@ -228,7 +228,7 @@ test('UTF-8 Vietnamese initials, avatarColor, timestamp formatting, and destroy 
     assert.equal(component.messages.length, 1);
 
     component.destroy();
-    assert.equal(removedEvent, 'webinar-timeupdate');
+    assert.deepEqual(removedEvents, ['webinar-timeupdate', 'webinar-ended']);
 });
 
 test('QA regression: duplicate timeline IDs are disambiguated and 4Hz timeupdate does not jitter viewer count', () => {
@@ -258,4 +258,10 @@ test('QA regression: duplicate timeline IDs are disambiguated and 4Hz timeupdate
     // Both duplicate-ID messages still appear cleanly at t=5s
     component.syncToTime(5);
     assert.equal(component.messages.length, 2);
+
+    // When webinar ends, viewerCount resets to 0 and stays 0 on further ticks
+    component.markEnded();
+    assert.equal(component.isEnded, true);
+    assert.equal(component.viewerCount, 0);
+    assert.equal(component.tickViewerCount(), 0);
 });

@@ -626,5 +626,12 @@
     "Direct HTTPS video link (MP4, WebM, or HLS .m3u8) for synchronized scheduled playback.": "Liên kết video HTTPS trực tiếp (MP4, WebM hoặc HLS .m3u8) để phát đồng bộ theo lịch.",
     "Connecting to broadcast stream...": "Đang kết nối luồng phát sóng...",
     "Unable to load the broadcast video. Please check your connection and try again.": "Không thể tải video phát sóng. Vui lòng kiểm tra kết nối và thử lại.",
-    "Reconnect": "Thử kết nối lại"
+    "Reconnect": "Thử kết nối lại",
+    "Simulated Engagement (Optional)": "Tương tác mô phỏng (Tùy chọn)",
+    "Minimum Simulated Viewers": "Số người xem tối thiểu",
+    "Maximum Simulated Viewers": "Số người xem tối đa",
+    "Scripted Chat Timeline (JSON)": "Kịch bản trò chuyện theo thời gian (JSON)",
+    "JSON array of scripted messages with timestamp_seconds, sender_name, avatar_seed, and message.": "Mảng JSON các tin nhắn kịch bản gồm timestamp_seconds, sender_name, avatar_seed và message.",
+    "The scripted chat timeline must be valid JSON array.": "Kịch bản trò chuyện phải là một mảng JSON hợp lệ.",
+    "Send": "Gửi"
 }

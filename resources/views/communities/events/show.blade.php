@@ -30,7 +30,7 @@
     </x-slot>
 
     <div class="py-8 sm:py-10">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="{{ $event->isAutomatedWebinar() && ! $event->isCancelled() ? 'max-w-6xl' : 'max-w-3xl' }} mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @if (session('status'))
                 <div class="p-4 font-medium text-sm text-emerald-800 bg-emerald-50 rounded-xl border border-emerald-200 shadow-xs flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -110,6 +110,11 @@
                 <!-- Automated Scheduled Webinar Broadcast Stage OR Standard Meeting Link -->
                 @if (! $event->isCancelled())
                     @if ($event->isAutomatedWebinar() && isset($webinarSync))
+                        <div x-data
+                             class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+                             @webinar-timeupdate="document.getElementById('webinar-simulated-chat')?.dispatchEvent(new CustomEvent('webinar-timeupdate', { detail: $event.detail }))"
+                             @webinar-ended="document.getElementById('webinar-simulated-chat')?.dispatchEvent(new CustomEvent('webinar-ended'))">
+                            <div class="lg:col-span-8 min-w-0">
                         <section
                             x-data="automatedWebinarPlayer({
                                 sync: @js($webinarSync),
@@ -267,6 +272,18 @@
                                 </h2>
                             </div>
                         </section>
+                            </div>
+
+                            <!-- Synchronized Simulated Viewers & Timeline Chat (EUR-95) -->
+                            <div class="lg:col-span-4 min-w-0">
+                                <x-webinar-simulated-chat
+                                    :config="$event->simulated_viewer_config ?? []"
+                                    :timeline="$event->simulated_chat_script ?? []"
+                                    :entry-seconds="(int) $webinarSync['elapsed_seconds']"
+                                    :ended="$webinarSync['phase'] === \App\Services\AutomatedWebinarSyncService::PHASE_ENDED"
+                                />
+                            </div>
+                        </div>
                     @elseif ($event->meeting_url)
                         <div class="p-4 bg-brand-50/60 border border-brand-200/80 rounded-xl flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>

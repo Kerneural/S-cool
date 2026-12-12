@@ -195,7 +195,10 @@ export function automatedWebinarPlayer(options = {}) {
         _onRateChange: null,
         _onWaiting: null,
         _onCanPlay: null,
+        _onCanPlayThrough: null,
         _onPlaying: null,
+        _onTimeUpdate: null,
+        _lastVideoTime: -1,
         _onMediaError: null,
         _onVisibilityChange: null,
 
@@ -241,11 +244,22 @@ export function automatedWebinarPlayer(options = {}) {
                         void this.attemptPlayback({ preferUnmuted: true });
                     }
                 };
+                this._onCanPlayThrough = () => {
+                    this.isBuffering = false;
+                };
                 this._onPlaying = () => {
                     this.isBuffering = false;
                     this.isPlaying = true;
                     this.autoplayBlocked = false;
                     this.mediaError = false;
+                };
+                this._onTimeUpdate = () => {
+                    const currentTime = Number(video.currentTime) || 0;
+                    const advanced = currentTime > 0 && currentTime !== this._lastVideoTime;
+                    this._lastVideoTime = currentTime;
+                    if (this.isBuffering && !video.paused && (advanced || (!video.seeking && (typeof video.readyState !== 'number' || video.readyState >= 2)))) {
+                        this.isBuffering = false;
+                    }
                 };
                 this._onMediaError = () => {
                     this.isBuffering = false;
@@ -259,7 +273,9 @@ export function automatedWebinarPlayer(options = {}) {
                 video.addEventListener('ratechange', this._onRateChange);
                 video.addEventListener('waiting', this._onWaiting);
                 video.addEventListener('canplay', this._onCanPlay);
+                video.addEventListener('canplaythrough', this._onCanPlayThrough);
                 video.addEventListener('playing', this._onPlaying);
+                video.addEventListener('timeupdate', this._onTimeUpdate);
                 video.addEventListener('error', this._onMediaError);
             }
 
@@ -307,7 +323,9 @@ export function automatedWebinarPlayer(options = {}) {
                 if (this._onRateChange) video.removeEventListener('ratechange', this._onRateChange);
                 if (this._onWaiting) video.removeEventListener('waiting', this._onWaiting);
                 if (this._onCanPlay) video.removeEventListener('canplay', this._onCanPlay);
+                if (this._onCanPlayThrough) video.removeEventListener('canplaythrough', this._onCanPlayThrough);
                 if (this._onPlaying) video.removeEventListener('playing', this._onPlaying);
+                if (this._onTimeUpdate) video.removeEventListener('timeupdate', this._onTimeUpdate);
                 if (this._onMediaError) video.removeEventListener('error', this._onMediaError);
             }
             if (typeof document !== 'undefined' && this._onVisibilityChange) {
@@ -318,7 +336,9 @@ export function automatedWebinarPlayer(options = {}) {
             this._onRateChange = null;
             this._onWaiting = null;
             this._onCanPlay = null;
+            this._onCanPlayThrough = null;
             this._onPlaying = null;
+            this._onTimeUpdate = null;
             this._onMediaError = null;
             this._onVisibilityChange = null;
         },
@@ -457,6 +477,9 @@ export function automatedWebinarPlayer(options = {}) {
             } else if (this.phase === PHASE_LIVE && video && !this.mediaError) {
                 const isReady = typeof video.readyState !== 'number' || video.readyState >= 2;
                 const isSeeking = Boolean(video.seeking);
+                if (this.isBuffering && !video.paused && !isSeeking && isReady) {
+                    this.isBuffering = false;
+                }
                 if (isReady && !isSeeking) {
                     const actual = Number(video.currentTime) || 0;
                     if (Math.abs(actual - this.elapsedSeconds) > DRIFT_THRESHOLD_SECONDS) {
@@ -693,6 +716,9 @@ export function automatedWebinarPlayer(options = {}) {
             this.isBuffering = false;
             this.needsUnmuteOverlay = false;
             this.autoplayBlocked = false;
+            if (this.$dispatch) {
+                this.$dispatch('webinar-ended');
+            }
         },
 
         async refreshServerClock() {

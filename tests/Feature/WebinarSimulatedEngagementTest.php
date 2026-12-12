@@ -3,7 +3,12 @@
 namespace Tests\Feature;
 
 use App\Http\Requests\StoreWebinarSimulatedEngagementRequest;
+use App\Models\Community;
+use App\Models\Event;
+use App\Models\User;
 use App\Services\WebinarSimulatedEngagementService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Validator;
@@ -11,6 +16,8 @@ use Tests\TestCase;
 
 class WebinarSimulatedEngagementTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_viewer_count_dynamics_stay_within_min_max_without_abrupt_leaps(): void
     {
         $service = app(WebinarSimulatedEngagementService::class);
@@ -134,5 +141,64 @@ class WebinarSimulatedEngagementTest extends TestCase
         $this->assertArrayHasKey('timeline.0.timestamp_seconds', $invalid->errors()->toArray());
         $this->assertArrayHasKey('timeline.0.sender_name', $invalid->errors()->toArray());
         $this->assertArrayHasKey('timeline.0.message', $invalid->errors()->toArray());
+    }
+
+    public function test_automated_webinar_event_persists_simulated_engagement_and_mounts_chat_on_show_page(): void
+    {
+        App::setLocale('vi');
+        Carbon::setTestNow(Carbon::create(2027, 1, 20, 20, 5, 0, 'UTC'));
+
+        try {
+            $creator = User::factory()->create();
+            $community = Community::factory()->create(['creator_id' => $creator->id]);
+
+            // Invalid JSON script is rejected cleanly
+            $bad = $this->actingAs($creator)->post(route('communities.events.store', $community), [
+                'title' => 'Bad JSON Webinar',
+                'event_type' => Event::TYPE_AUTOMATED_WEBINAR,
+                'timezone' => 'UTC',
+                'starts_at' => '2027-01-20T20:00',
+                'ends_at' => '2027-01-20T21:00',
+                'webinar_video_url' => 'https://r2.example.com/webinars/demo/master.m3u8',
+                'min_viewers' => 30,
+                'max_viewers' => 90,
+                'simulated_chat_script_json' => '{not-a-json-array}',
+            ]);
+            $bad->assertSessionHasErrors('simulated_chat_script_json');
+
+            // Valid configuration persists and renders synchronized chat beside player
+            $scriptJson = json_encode([
+                ['timestamp_seconds' => 15, 'sender_name' => 'Minh Anh', 'avatar_seed' => 'minh', 'message' => 'Chào cả lớp!'],
+                ['timestamp_seconds' => 60, 'sender_name' => 'XSS', 'avatar_seed' => 'x', 'message' => '<script>alert(1)</script>'],
+                ['timestamp_seconds' => 900, 'sender_name' => 'Future', 'avatar_seed' => 'f', 'message' => 'Future message'],
+            ], JSON_UNESCAPED_UNICODE);
+
+            $store = $this->actingAs($creator)->post(route('communities.events.store', $community), [
+                'title' => 'Hội thảo ghép EUR-95',
+                'event_type' => Event::TYPE_AUTOMATED_WEBINAR,
+                'timezone' => 'UTC',
+                'starts_at' => '2027-01-20T20:00',
+                'ends_at' => '2027-01-20T21:00',
+                'webinar_video_url' => 'https://r2.example.com/webinars/demo/master.m3u8',
+                'min_viewers' => 30,
+                'max_viewers' => 90,
+                'simulated_chat_script_json' => $scriptJson,
+            ]);
+            $store->assertRedirect(route('communities.events.index', $community));
+
+            $event = Event::query()->where('title', 'Hội thảo ghép EUR-95')->firstOrFail();
+            $this->assertSame(30, $event->simulated_viewer_config['min_viewers'] ?? null);
+            $this->assertSame(90, $event->simulated_viewer_config['max_viewers'] ?? null);
+            $this->assertCount(3, $event->simulated_chat_script ?? []);
+
+            $show = $this->actingAs($creator)->get(route('communities.events.show', [$community, $event]));
+            $show->assertOk();
+            $show->assertSee('Trò chuyện hội thảo trực tuyến');
+            $show->assertSee('đang xem');
+            $show->assertSee('webinar-simulated-chat');
+            $show->assertDontSee('<script>alert(1)</script>', false);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

@@ -246,20 +246,24 @@ export function webinarSimulatedChat(options = {}) {
 
     const timeline = normalizeTimeline(options.timeline ?? []);
     const autoStartTimer = options.autoStartTimer !== false;
+    const initialEnded = Boolean(options.ended);
     const videoSelector = typeof options.videoSelector === 'string' ? options.videoSelector : null;
 
     return {
         minViewers,
         maxViewers,
         currentTime: entrySeconds,
-        viewerCount: computeViewerCount({
-            minViewers,
-            maxViewers,
-            elapsedSeconds: entrySeconds,
-            previousCount: null,
-            maxStep,
-            seed,
-        }),
+        isEnded: initialEnded,
+        viewerCount: initialEnded
+            ? 0
+            : computeViewerCount({
+                minViewers,
+                maxViewers,
+                elapsedSeconds: entrySeconds,
+                previousCount: null,
+                maxStep,
+                seed,
+            }),
         messages: [],
         draft: '',
         errorMessage: '',
@@ -274,11 +278,12 @@ export function webinarSimulatedChat(options = {}) {
         _mediaEl: null,
         _onTimeUpdate: null,
         _onCustomEvent: null,
+        _onEndedEvent: null,
 
         init() {
             this.syncToTime(this.currentTime, { forceScroll: true });
 
-            if (typeof window !== 'undefined' && autoStartTimer) {
+            if (typeof window !== 'undefined' && autoStartTimer && !this.isEnded) {
                 this._timerId = window.setInterval(() => {
                     this.tickViewerCount();
                 }, tickIntervalMs);
@@ -302,7 +307,20 @@ export function webinarSimulatedChat(options = {}) {
                         this.syncToTime(nextTime);
                     }
                 };
+                this._onEndedEvent = () => {
+                    this.markEnded();
+                };
                 this.$el.addEventListener('webinar-timeupdate', this._onCustomEvent);
+                this.$el.addEventListener('webinar-ended', this._onEndedEvent);
+            }
+        },
+
+        markEnded() {
+            this.isEnded = true;
+            this.viewerCount = 0;
+            if (this._timerId !== null && typeof window !== 'undefined') {
+                window.clearInterval(this._timerId);
+                this._timerId = null;
             }
         },
 
@@ -319,6 +337,10 @@ export function webinarSimulatedChat(options = {}) {
             if (this.$el && this._onCustomEvent) {
                 this.$el.removeEventListener('webinar-timeupdate', this._onCustomEvent);
                 this._onCustomEvent = null;
+            }
+            if (this.$el && this._onEndedEvent) {
+                this.$el.removeEventListener('webinar-ended', this._onEndedEvent);
+                this._onEndedEvent = null;
             }
         },
 
@@ -357,17 +379,19 @@ export function webinarSimulatedChat(options = {}) {
                 }
             }
 
-            const minViewerStepSeconds = Math.max(1, Math.round(tickIntervalMs / 1000));
-            if (rewound || Math.abs(safeSeconds - this._lastViewerSyncSecond) >= minViewerStepSeconds) {
-                this._lastViewerSyncSecond = safeSeconds;
-                this.viewerCount = computeViewerCount({
-                    minViewers,
-                    maxViewers,
-                    elapsedSeconds: safeSeconds,
-                    previousCount: this.viewerCount,
-                    maxStep,
-                    seed,
-                });
+            if (!this.isEnded) {
+                const minViewerStepSeconds = Math.max(1, Math.round(tickIntervalMs / 1000));
+                if (rewound || Math.abs(safeSeconds - this._lastViewerSyncSecond) >= minViewerStepSeconds) {
+                    this._lastViewerSyncSecond = safeSeconds;
+                    this.viewerCount = computeViewerCount({
+                        minViewers,
+                        maxViewers,
+                        elapsedSeconds: safeSeconds,
+                        previousCount: this.viewerCount,
+                        maxStep,
+                        seed,
+                    });
+                }
             }
 
             if (changed || forceScroll) {
@@ -379,6 +403,10 @@ export function webinarSimulatedChat(options = {}) {
          * Advance the organic viewer counter by one interval tick (AC-01).
          */
         tickViewerCount() {
+            if (this.isEnded) {
+                this.viewerCount = 0;
+                return 0;
+            }
             this._tickElapsed += Math.max(1, Math.round(tickIntervalMs / 1000));
             this.viewerCount = computeViewerCount({
                 minViewers,
