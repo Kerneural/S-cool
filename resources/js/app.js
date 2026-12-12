@@ -13,6 +13,7 @@ import { landingReveal } from './landing-reveal';
 import { courseOutline } from './course-outline';
 import { mediaFrame } from './media-frame';
 import { lessonAuthoring } from './lesson-authoring';
+import { automatedWebinarPlayer } from './automated-webinar-player';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('socialComposer', socialComposer);
@@ -28,6 +29,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('lessonAuthoring', lessonAuthoring);
     window.Alpine.data('conversationStream', conversationStream);
     window.Alpine.data('communitySettings', communitySettings);
+    window.Alpine.data('automatedWebinarPlayer', automatedWebinarPlayer);
 });
 
 if (document.querySelector('[data-reveal]')) {
