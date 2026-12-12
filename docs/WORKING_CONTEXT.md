@@ -6553,3 +6553,79 @@ The owner requested publishing the latest submitted improvements and local corre
 - Browser: Chrome smoke covered live query updates, focused input, Classroom Enter, scoped typeahead and full-content empty/recovery/Courses states. Nine sanitized screenshots cover all three search surfaces at 375/768/1280 CSS px without document overflow. Browser-URL safety enforcement then stopped computer use; real 200% zoom, actual network/offline behavior, playback seek/replay and motion recording remain unverified on this follow-up. Existing historical screenshots are not final-candidate evidence.
 - Evidence corrections: replaced unsupported blanket PASS/peer-review claims, corrected stack/source inventory and safely quoted the 20-lesson CSV. Landing customer examples and feature copy no longer imply unsupported customer endorsements, adoption metrics or verified certification. Independent peer exercises, second receiving machine, media rights, owner visual/UAT and applicable browser gates remain open. Do not mark M13 or the linked issues Done from code publication alone.
 - Publication contents: scoped application/seeder/search code, regression tests, README, this checkpoint, existing evidence documents, the public historical catalog baseline, and nine sanitized browser captures. No credentials, database dumps, personal reports/templates/notebooks, runtime overrides or raw logs are included. Next step is branch commit/push, PR creation and required CI/review; append publication identity after the commit exists.
+
+## EUR-95 Simulated Viewers Dynamic & Scheduled Timeline Chat Script (Decoupled Core) — 2026-12-11
+
+- Branch: `eur-95-webinar-simulated-engagement`, base `main` (`6cb24f4`).
+- Dependency note: `EUR-93` (Synchronized Automated Scheduled Webinar Engine & Autoplay Handler) is currently `Backlog`; this increment delivers the complete decoupled `EUR-95` engine, service, validation contract, Blade/Alpine component, and tests with zero schema/route overlap with `EUR-93`.
+- Scope implemented:
+  - Backend service & validation: `App\Services\WebinarSimulatedEngagementService` (viewer dynamics bounds/curve matching JS, chronological timeline sanitization, late-joiner filtering `visibleTimelineAt`, strict HTML escaping helper `escapeForHtml`, component payload builder) and `App\Http\Requests\StoreWebinarSimulatedEngagementRequest`.
+  - Frontend Alpine engine & Blade component: `resources/js/webinar-simulated-chat.js` (registered as `webinarSimulatedChat` in `resources/js/app.js`) and `resources/views/components/webinar-simulated-chat.blade.php` (`design.md` tokens, `tabular-nums` viewer badge, strict `x-text` binding with zero `x-html`, accessible `<label for="...">`, UTF-8 safe avatar initials, `prefers-reduced-motion` scroll handling, interval/listener teardown in `destroy()`).
+  - Localization: Vietnamese UI labels added to `lang/modules/community/vi.json` with zero cross-catalog duplicates.
+- QA self-critique fixes verified before final run:
+  - Disambiguated duplicate scripted `id` values in `normalizeTimeline()` to prevent silent message drops or Alpine `:key` collisions.
+  - Throttled viewer-count updates during rapid 4Hz HTML5 `<video>` `timeupdate` bursts to respect `tick_interval_ms` and prevent unnatural count jitter (`AC-01`).
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **97/97 PASS** (including 7 tests in `tests/js/webinar-simulated-chat.test.mjs`).
+  - `WebinarSimulatedEngagementTest` + `VietnameseLocaleTest`: **13/13 PASS (4,023 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **192 passed (6,363 assertions, 0 skipped, 199.11s)**.
+  - `pint --test`: PASS (360 files); `phpstan analyse`: PASS (0 errors / 152 files); `npm run build`: PASS (4.23s); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Live 3-minute webinar session visual observation awaits `EUR-93` webinar player page integration.
+  - Commit, push, Draft PR, and Linear updates await explicit authorization.
+
+## EUR-93 Synchronized Automated Scheduled Webinar Engine & Autoplay Handler — 2026-12-11
+
+- Branch: `eur-93-automated-scheduled-webinar`, base `main` (`6cb24f4`).
+- Scope implemented:
+  - Additive migration `2026_12_11_000002_add_automated_webinar_fields_to_events_table.php` adds `event_type` (`STANDARD` / `AUTOMATED_WEBINAR`) and `webinar_video_url` to `events`, preserving 100% backward compatibility with existing standard events.
+  - Server-side UTC sync: `App\Services\AutomatedWebinarSyncService` computes authoritative `PRE_EVENT` / `LIVE` / `ENDED` / `CANCELLED` states, elapsed offsets, and overflow-safe countdown strings immune to client system clock manipulation; exposed via `EventController::show` and `GET /communities/{community:slug}/events/{event}/sync` (`Cache-Control: no-store`, gated by `EventPolicy::view`).
+  - Frontend Alpine player: `resources/js/automated-webinar-player.js` (registered as `automatedWebinarPlayer` in `resources/js/app.js`) anchors playback to `serverNowMs + monotonic performance.now()`, auto-transitions `PRE_EVENT -> LIVE -> ENDED`, aligns late attendees within `<= 2s` drift, locks attendee scrubbing (`seeking` revert + `ratechange` playbackRate lock + no native `<video controls>`), handles browser Autoplay `NotAllowedError` gracefully with muted fallback + prominent `Bật âm thanh` overlay or `Vào phòng phát sóng` gesture CTA, and dispatches `webinar-timeupdate` for `EUR-95` compatibility.
+  - Views & localization: updated `communities/events/{create,edit,show}.blade.php` and added Vietnamese labels in `lang/modules/community/vi.json`.
+- QA self-critique fixes verified before final run:
+  - Replaced `gmdate('H:i:s', $remaining)` in SSR waiting room with `AutomatedWebinarSyncService::formatCountdown()` to avoid 24-hour wrap-around for events scheduled > 24 hours ahead.
+  - Added `ratechange` listener locking `video.playbackRate = 1` during live automated webinars so attendees cannot fast-forward ahead of the communal schedule.
+  - Deferred `alignVideoToOffset()` until `loadedmetadata` when `video.readyState < 1` and ignored `AbortError` from `video.play()` so slow remote MP4 buffering cannot falsely lock the player in `autoplayBlocked`.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **96/96 PASS** (includes 6 tests in `tests/js/automated-webinar-player.test.mjs`).
+  - `AutomatedWebinarSyncTest` + `VietnameseLocaleTest`: **12/12 PASS (3,572 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **196 passed (5,904 assertions, 0 skipped, 197.05s)**.
+  - `pint --test`: PASS (360 files); `phpstan analyse`: PASS (0 errors / 151 files); `npm run build`: PASS (4.06s); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Additive migration has not yet been applied to local dev DB `scool` (awaiting explicit authorization).
+  - Manual two-window staggered browser sync & unmute verification pending dev migration.
+  - Commit, push, Draft PR, and Linear updates await explicit authorization.
+
+## EUR-98 Automated Webinar Large-Video Streaming, Buffering States & HLS (.m3u8) Support — 2026-12-12
+
+- Branch: `eur-98-webinar-large-video-streaming`, base `eur-93-automated-scheduled-webinar` (`5323a7b`).
+- Scope implemented:
+  - Added `hls.js` (`package.json` / `package-lock.json`, `npm audit --audit-level=high` = 0 vulnerabilities) via dynamic `import('hls.js')` so Vite emits a dedicated lazy chunk (`hls-*.js`) loaded only when an automated webinar URL ends in `.m3u8` (zero overhead on non-HLS pages).
+  - Upgraded `resources/js/automated-webinar-player.js`: exported `isHlsSource(url)`, added explicit `isBuffering` / `mediaError` states, `waiting`/`canplay`/`playing`/`error` listeners, lazy HLS attachment (`startPosition: elapsedSeconds`) with Safari native HLS support, `retryPlayback()` recovery action (re-syncing server UTC clock), and full `destroyHls()` + `_destroyed` teardown guard.
+  - Updated `resources/views/communities/events/{show,create,edit}.blade.php`: switched `<video>` to `preload="metadata"`, omitted raw `src` for `.m3u8` so non-Safari browsers attach cleanly via `hls.js`, added localized `isBuffering` (`role="status"`) and `mediaError` (`role="alert"` + `Reconnect`) overlays, and added Vietnamese strings in `lang/modules/community/vi.json`.
+- QA self-critique fixes verified before final run:
+  - Kept MP4/WebM source initialization synchronous in `init()` and `tick()` (only `.m3u8` uses async lazy `attachMediaSource()`), preventing microtask-delay regressions on instant MP4 alignment.
+  - Added `_destroyed` guard after `await this._loadHls()` to prevent orphan `Hls` instances if the user navigates away before the dynamic chunk finishes loading.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **98/98 PASS (645ms)** (includes 8 tests in `tests/js/automated-webinar-player.test.mjs`).
+  - `AutomatedWebinarSyncTest` + `VietnameseLocaleTest`: **13/13 PASS (3,591 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **196 passed (5,906 assertions, 0 skipped, 261.71s)**.
+  - `pint --test`: PASS (360 files); `phpstan analyse`: PASS (0 errors / 151 files); `npm run build`: PASS (5.11s, lazy `hls-Bwc3XV2e.js` chunk verified); `npm audit --audit-level=high`: PASS (0 vulnerabilities); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Manual browser verification of buffering/retry UI and HLS `.m3u8` playback (Desktop `1280×800` & Mobile `375×812`).
+  - Commit, push, Draft PR, and Linear `EUR-98` updates await explicit authorization.
+
+## EUR-95 Integration onto EUR-98 (Stacked EUR-93 -> EUR-98 -> EUR-95) — 2026-12-12
+
+- Branch: `eur-95-webinar-simulated-engagement`, merged `eur-98-webinar-large-video-streaming` (`ec3d3c6`) cleanly (`cc590fa`).
+- Scope added:
+  - Additive migration `2026_12_12_000001_add_simulated_engagement_fields_to_events_table.php` adds nullable JSON columns `simulated_viewer_config` and `simulated_chat_script` to `events`.
+  - Updated `Event` (`casts()` array + `$fillable`) and `EventController::validateInput()` to validate/persist `min_viewers`, `max_viewers`, and `simulated_chat_script_json` via `WebinarSimulatedEngagementService::sanitizeTimeline()`.
+  - Mounted `<x-webinar-simulated-chat>` beside `automatedWebinarPlayer` in `resources/views/communities/events/show.blade.php` (`lg:col-span-8` video + `lg:col-span-4` chat) wired to live `@webinar-timeupdate` events, plus optional host configuration fields in `create.blade.php` / `edit.blade.php` and Vietnamese labels in `lang/modules/community/vi.json`.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **105/105 PASS (624ms)** (covers both `automated-webinar-player.test.mjs` and `webinar-simulated-chat.test.mjs`).
+  - `WebinarSimulatedEngagementTest` + `AutomatedWebinarSyncTest` + `VietnameseLocaleTest`: **18/18 PASS (4,134 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **201 passed (6,436 assertions, 0 skipped, 236.46s)**.
+  - `pint --test`: PASS (364 files); `phpstan analyse`: PASS (0 errors / 153 files); `npm run build`: PASS (4.96s); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Additive migration on dev DB `scool`, manual 3-screenshot capture (`Figure 1.1a`, `1.1b`, `1.2a`), commit/push, and updating PR base to `eur-98-webinar-large-video-streaming` await explicit authorization.
