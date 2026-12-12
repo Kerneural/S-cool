@@ -71,6 +71,11 @@
                         <span class="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
                             {{ __('Timezone:') }} {{ $event->timezone }}
                         </span>
+                        @if ($event->isAutomatedWebinar())
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                                {{ __('Automated Webinar') }}
+                            </span>
+                        @endif
                     </div>
 
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight {{ $event->isCancelled() ? 'line-through text-slate-400' : '' }}">
@@ -102,9 +107,167 @@
                     </div>
                 </div>
 
-                <!-- Meeting Link (only when not cancelled) -->
+                <!-- Automated Scheduled Webinar Broadcast Stage OR Standard Meeting Link -->
                 @if (! $event->isCancelled())
-                    @if ($event->meeting_url)
+                    @if ($event->isAutomatedWebinar() && isset($webinarSync))
+                        <section
+                            x-data="automatedWebinarPlayer({
+                                sync: @js($webinarSync),
+                                syncUrl: @js(route('communities.events.sync', [$community, $event])),
+                                dayLabel: @js(__('days')),
+                            })"
+                            class="rounded-xl border border-line bg-slate-950 text-white overflow-hidden shadow-xs"
+                            aria-label="{{ __('Automated Scheduled Webinar') }}"
+                        >
+                            <!-- PRE-EVENT Waiting Room & Countdown (AC-01, AC-04, AC-06) -->
+                            <div x-show="phase === 'PRE_EVENT'" class="p-6 sm:p-10 text-center space-y-5">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-teal-200 border border-white/15">
+                                    <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+                                    {{ __('Waiting Room') }}
+                                </span>
+
+                                <div>
+                                    <p class="text-xs uppercase tracking-wider text-slate-300">{{ __('Starts in') }}</p>
+                                    <div class="mt-2 text-3xl sm:text-5xl font-bold tracking-tight tabular-nums font-mono text-white"
+                                         x-text="formatTime(countdownSeconds)">
+                                        {{ $webinarSync['formatted_countdown'] }}
+                                    </div>
+                                </div>
+
+                                <div class="pt-1">
+                                    <button type="button"
+                                            x-show="! hasJoinedRoom"
+                                            @click="joinBroadcastRoom()"
+                                            class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-brand hover:bg-teal-600 text-white text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+                                        {{ __('Join Broadcast Room') }}
+                                    </button>
+                                    <p x-show="hasJoinedRoom" x-cloak class="text-xs text-teal-200 font-medium">
+                                        {{ __('Ready for broadcast — playback starts automatically at the scheduled time.') }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- LIVE Synchronized Broadcast Player (AC-02, AC-03, AC-04, EUR-98) -->
+                            <div x-show="phase === 'LIVE'" x-cloak class="relative">
+                                <div class="relative aspect-video bg-black">
+                                    @php
+                                        $videoSrc = (string) ($webinarSync['video_url'] ?? '');
+                                        $isHlsUrl = str_ends_with(strtolower((string) parse_url($videoSrc, PHP_URL_PATH)), '.m3u8');
+                                    @endphp
+                                    <video x-ref="video"
+                                           @if (! $isHlsUrl && $videoSrc !== '') src="{{ $videoSrc }}" @endif
+                                           playsinline
+                                           preload="metadata"
+                                           disablepictureinpicture
+                                           controlslist="nodownload noplaybackrate nofullscreen"
+                                           @contextmenu.prevent
+                                           class="w-full h-full object-contain bg-black">
+                                    </video>
+
+                                    <!-- Live Badge -->
+                                    <div class="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-600/95 text-white text-xs font-semibold shadow-sm">
+                                        <span class="w-2 h-2 rounded-full bg-white"></span>
+                                        <span>{{ __('Live Broadcast') }}</span>
+                                    </div>
+
+                                    <!-- Buffering Overlay while loading large MP4 metadata or HLS chunks (EUR-98 AC-01) -->
+                                    <div x-show="isBuffering && ! mediaError && ! autoplayBlocked"
+                                         x-cloak
+                                         role="status"
+                                         aria-live="polite"
+                                         class="absolute inset-0 flex items-center justify-center bg-slate-950/65 p-4">
+                                        <div class="inline-flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/95 border border-white/15 text-sm font-medium text-white shadow-lg">
+                                            <svg class="w-5 h-5 text-teal-400 motion-safe:animate-spin shrink-0" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                            </svg>
+                                            <span>{{ __('Connecting to broadcast stream...') }}</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Media Error Recovery Overlay (EUR-98 AC-03) -->
+                                    <div x-show="mediaError"
+                                         x-cloak
+                                         role="alert"
+                                         class="absolute inset-0 flex items-center justify-center bg-slate-950/80 p-4">
+                                        <div class="text-center space-y-3 max-w-sm bg-slate-900/95 border border-rose-500/30 rounded-xl p-5 shadow-lg">
+                                            <p class="text-sm text-slate-100">
+                                                {{ __('Unable to load the broadcast video. Please check your connection and try again.') }}
+                                            </p>
+                                            <button type="button"
+                                                    @click="retryPlayback()"
+                                                    class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-brand hover:bg-teal-600 text-white text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+                                                {{ __('Reconnect') }}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Prominent Unmute Overlay when Browser Autoplay forces muted start (AC-04) -->
+                                    <div x-show="needsUnmuteOverlay && ! autoplayBlocked && ! isBuffering && ! mediaError"
+                                         x-cloak
+                                         class="absolute inset-0 flex items-center justify-center bg-slate-950/45 p-4">
+                                        <div class="text-center space-y-2.5 max-w-sm bg-slate-900/95 border border-white/15 rounded-xl p-5 shadow-lg">
+                                            <p class="text-xs text-slate-200">
+                                                {{ __('Browser paused audio automatically. Click to unmute.') }}
+                                            </p>
+                                            <button type="button"
+                                                    @click="unmute()"
+                                                    class="inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-brand hover:bg-teal-600 text-white text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+                                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                                </svg>
+                                                <span>{{ __('Enable Sound') }}</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Fallback Interactive Join CTA if browser blocks even muted autoplay (AC-04) -->
+                                    <div x-show="autoplayBlocked && ! mediaError"
+                                         x-cloak
+                                         class="absolute inset-0 flex items-center justify-center bg-slate-950/75 p-4">
+                                        <div class="text-center space-y-3 max-w-sm">
+                                            <p class="text-sm text-slate-200">{{ __('Click to start synchronized playback.') }}</p>
+                                            <button type="button"
+                                                    @click="joinBroadcastRoom()"
+                                                    class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-brand hover:bg-teal-600 text-white text-sm font-semibold transition">
+                                                {{ __('Join Broadcast Room') }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Synchronized Non-Scrubbable Control Bar (AC-03) -->
+                                <div class="px-4 py-3 bg-slate-900 border-t border-white/10 space-y-2">
+                                    <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden pointer-events-none" aria-hidden="true">
+                                        <div class="h-full bg-brand transition-all duration-300" :style="'width: ' + progressPercent + '%'"></div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="font-mono tabular-nums text-white" x-text="formatTime(elapsedSeconds) + ' / ' + formatTime(durationSeconds)"></span>
+                                            <span class="text-slate-400 hidden sm:inline">&bull; {{ __('Synchronized playback — seeking is disabled for attendees') }}</span>
+                                        </div>
+
+                                        <button type="button"
+                                                @click="toggleMute()"
+                                                class="inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition">
+                                            <span x-text="isMuted ? @js(__('Unmute')) : @js(__('Mute'))"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ENDED Webinar Conclusion State (AC-05, AC-06) -->
+                            <div x-show="phase === 'ENDED'" x-cloak class="p-6 sm:p-10 text-center space-y-3">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-200 border border-white/15">
+                                    {{ __('Webinar Concluded') }}
+                                </span>
+                                <h2 class="text-lg sm:text-xl font-bold text-white">
+                                    {{ __('This scheduled webinar broadcast has ended.') }}
+                                </h2>
+                            </div>
+                        </section>
+                    @elseif ($event->meeting_url)
                         <div class="p-4 bg-brand-50/60 border border-brand-200/80 rounded-xl flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h4 class="text-sm font-semibold text-brand-900">{{ __('Online Meeting Link') }}</h4>
