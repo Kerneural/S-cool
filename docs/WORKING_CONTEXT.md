@@ -6575,3 +6575,22 @@ The owner requested publishing the latest submitted improvements and local corre
   - Additive migration has not yet been applied to local dev DB `scool` (awaiting explicit authorization).
   - Manual two-window staggered browser sync & unmute verification pending dev migration.
   - Commit, push, Draft PR, and Linear updates await explicit authorization.
+
+## EUR-98 Automated Webinar Large-Video Streaming, Buffering States & HLS (.m3u8) Support — 2026-12-12
+
+- Branch: `eur-98-webinar-large-video-streaming`, base `eur-93-automated-scheduled-webinar` (`5323a7b`).
+- Scope implemented:
+  - Added `hls.js` (`package.json` / `package-lock.json`, `npm audit --audit-level=high` = 0 vulnerabilities) via dynamic `import('hls.js')` so Vite emits a dedicated lazy chunk (`hls-*.js`) loaded only when an automated webinar URL ends in `.m3u8` (zero overhead on non-HLS pages).
+  - Upgraded `resources/js/automated-webinar-player.js`: exported `isHlsSource(url)`, added explicit `isBuffering` / `mediaError` states, `waiting`/`canplay`/`playing`/`error` listeners, lazy HLS attachment (`startPosition: elapsedSeconds`) with Safari native HLS support, `retryPlayback()` recovery action (re-syncing server UTC clock), and full `destroyHls()` + `_destroyed` teardown guard.
+  - Updated `resources/views/communities/events/{show,create,edit}.blade.php`: switched `<video>` to `preload="metadata"`, omitted raw `src` for `.m3u8` so non-Safari browsers attach cleanly via `hls.js`, added localized `isBuffering` (`role="status"`) and `mediaError` (`role="alert"` + `Reconnect`) overlays, and added Vietnamese strings in `lang/modules/community/vi.json`.
+- QA self-critique fixes verified before final run:
+  - Kept MP4/WebM source initialization synchronous in `init()` and `tick()` (only `.m3u8` uses async lazy `attachMediaSource()`), preventing microtask-delay regressions on instant MP4 alignment.
+  - Added `_destroyed` guard after `await this._loadHls()` to prevent orphan `Hls` instances if the user navigates away before the dynamic chunk finishes loading.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **98/98 PASS (645ms)** (includes 8 tests in `tests/js/automated-webinar-player.test.mjs`).
+  - `AutomatedWebinarSyncTest` + `VietnameseLocaleTest`: **13/13 PASS (3,591 assertions)**.
+  - Full guarded MySQL `scool_test` suite (`--fail-on-skipped --fail-on-empty-test-suite`): **196 passed (5,906 assertions, 0 skipped, 261.71s)**.
+  - `pint --test`: PASS (360 files); `phpstan analyse`: PASS (0 errors / 151 files); `npm run build`: PASS (5.11s, lazy `hls-Bwc3XV2e.js` chunk verified); `npm audit --audit-level=high`: PASS (0 vulnerabilities); `verify-agent-contract.sh --require-tracked`: PASS.
+- Pending / Unverified:
+  - Manual browser verification of buffering/retry UI and HLS `.m3u8` playback (Desktop `1280×800` & Mobile `375×812`).
+  - Commit, push, Draft PR, and Linear `EUR-98` updates await explicit authorization.

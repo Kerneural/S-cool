@@ -147,13 +147,17 @@
                                 </div>
                             </div>
 
-                            <!-- LIVE Synchronized Broadcast Player (AC-02, AC-03, AC-04) -->
+                            <!-- LIVE Synchronized Broadcast Player (AC-02, AC-03, AC-04, EUR-98) -->
                             <div x-show="phase === 'LIVE'" x-cloak class="relative">
                                 <div class="relative aspect-video bg-black">
+                                    @php
+                                        $videoSrc = (string) ($webinarSync['video_url'] ?? '');
+                                        $isHlsUrl = str_ends_with(strtolower((string) parse_url($videoSrc, PHP_URL_PATH)), '.m3u8');
+                                    @endphp
                                     <video x-ref="video"
-                                           src="{{ $webinarSync['video_url'] }}"
+                                           @if (! $isHlsUrl && $videoSrc !== '') src="{{ $videoSrc }}" @endif
                                            playsinline
-                                           preload="auto"
+                                           preload="metadata"
                                            disablepictureinpicture
                                            controlslist="nodownload noplaybackrate nofullscreen"
                                            @contextmenu.prevent
@@ -166,8 +170,40 @@
                                         <span>{{ __('Live Broadcast') }}</span>
                                     </div>
 
+                                    <!-- Buffering Overlay while loading large MP4 metadata or HLS chunks (EUR-98 AC-01) -->
+                                    <div x-show="isBuffering && ! mediaError && ! autoplayBlocked"
+                                         x-cloak
+                                         role="status"
+                                         aria-live="polite"
+                                         class="absolute inset-0 flex items-center justify-center bg-slate-950/65 p-4">
+                                        <div class="inline-flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/95 border border-white/15 text-sm font-medium text-white shadow-lg">
+                                            <svg class="w-5 h-5 text-teal-400 motion-safe:animate-spin shrink-0" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                            </svg>
+                                            <span>{{ __('Connecting to broadcast stream...') }}</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Media Error Recovery Overlay (EUR-98 AC-03) -->
+                                    <div x-show="mediaError"
+                                         x-cloak
+                                         role="alert"
+                                         class="absolute inset-0 flex items-center justify-center bg-slate-950/80 p-4">
+                                        <div class="text-center space-y-3 max-w-sm bg-slate-900/95 border border-rose-500/30 rounded-xl p-5 shadow-lg">
+                                            <p class="text-sm text-slate-100">
+                                                {{ __('Unable to load the broadcast video. Please check your connection and try again.') }}
+                                            </p>
+                                            <button type="button"
+                                                    @click="retryPlayback()"
+                                                    class="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-lg bg-brand hover:bg-teal-600 text-white text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+                                                {{ __('Reconnect') }}
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     <!-- Prominent Unmute Overlay when Browser Autoplay forces muted start (AC-04) -->
-                                    <div x-show="needsUnmuteOverlay && ! autoplayBlocked"
+                                    <div x-show="needsUnmuteOverlay && ! autoplayBlocked && ! isBuffering && ! mediaError"
                                          x-cloak
                                          class="absolute inset-0 flex items-center justify-center bg-slate-950/45 p-4">
                                         <div class="text-center space-y-2.5 max-w-sm bg-slate-900/95 border border-white/15 rounded-xl p-5 shadow-lg">
@@ -186,7 +222,7 @@
                                     </div>
 
                                     <!-- Fallback Interactive Join CTA if browser blocks even muted autoplay (AC-04) -->
-                                    <div x-show="autoplayBlocked"
+                                    <div x-show="autoplayBlocked && ! mediaError"
                                          x-cloak
                                          class="absolute inset-0 flex items-center justify-center bg-slate-950/75 p-4">
                                         <div class="text-center space-y-3 max-w-sm">

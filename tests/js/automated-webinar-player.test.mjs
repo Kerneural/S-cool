@@ -9,6 +9,7 @@ import {
     automatedWebinarPlayer,
     computeWebinarState,
     formatCountdown,
+    isHlsSource,
 } from '../../resources/js/automated-webinar-player.js';
 
 function createFakeVideo({ rejectUnmutedPlay = false, rejectAllPlay = false, duration = 3600 } = {}) {
@@ -253,4 +254,155 @@ test('QA regression: buffering readyState < 1 defers seek until loadedmetadata a
     await Promise.resolve();
     assert.equal(video.currentTime, 20);
     assert.equal(player.autoplayBlocked, false);
+});
+
+test('EUR-98 AC-01: clicking joinBroadcastRoom while buffering clears join CTA, shows isBuffering, and starts on canplay', async () => {
+    const startsAtMs = 1_800_000_000_000;
+    const endsAtMs = startsAtMs + (60 * 60 * 1000);
+    const serverNowMs = startsAtMs + (90 * 1000);
+
+    let playResolved = 0;
+    const abortErr = new Error('Still loading');
+    abortErr.name = 'AbortError';
+
+    const video = {
+        src: 'https://cdn.example.com/large-webinar.mp4',
+        currentTime: 0,
+        duration: 3600,
+        readyState: 0,
+        seeking: false,
+        muted: false,
+        listeners: {},
+        addEventListener(name, fn) { this.listeners[name] = fn; },
+        removeEventListener(name) { delete this.listeners[name]; },
+        play() {
+            if (this.readyState < 2) {
+                return Promise.reject(abortErr);
+            }
+            playResolved += 1;
+            return Promise.resolve();
+        },
+        pause() {},
+    };
+
+    const player = automatedWebinarPlayer({
+        sync: {
+            phase: PHASE_LIVE,
+            server_now_epoch_ms: serverNowMs,
+            starts_at_epoch_ms: startsAtMs,
+            ends_at_epoch_ms: endsAtMs,
+            video_url: 'https://cdn.example.com/large-webinar.mp4',
+        },
+        autoStartTimer: false,
+        perfNow: () => 0,
+    });
+    player.$refs = { video };
+    player.init();
+
+    await player.joinBroadcastRoom();
+    assert.equal(player.hasJoinedRoom, true);
+    assert.equal(player.autoplayBlocked, false);
+    assert.equal(player.isBuffering, true);
+
+    // Media reaches canplay -> aligns to 90s, clears isBuffering, and plays unmuted
+    video.readyState = 3;
+    video.listeners.canplay();
+    await Promise.resolve();
+    assert.equal(video.currentTime, 90);
+    assert.equal(player.isBuffering, false);
+    assert.equal(playResolved, 1);
+});
+
+test('EUR-98 AC-02 & AC-03: HLS (.m3u8) lazy-loads hls.js at elapsedSeconds, handles fatal error, and recovers on retryPlayback', async () => {
+    assert.equal(isHlsSource('https://cdn.example.com/stream/master.m3u8?token=abc'), true);
+    assert.equal(isHlsSource('https://cdn.example.com/video.mp4'), false);
+    assert.equal(isHlsSource(''), false);
+
+    const startsAtMs = 1_800_000_000_000;
+    const endsAtMs = startsAtMs + (60 * 60 * 1000);
+    const serverNowMs = startsAtMs + (300 * 1000); // 5 min late
+
+    const hlsInstances = [];
+    class FakeHls {
+        static Events = { MANIFEST_PARSED: 'hlsManifestParsed', LEVEL_LOADED: 'hlsLevelLoaded', ERROR: 'hlsError' };
+        static isSupported() { return true; }
+        constructor(cfg) {
+            this.cfg = cfg;
+            this.handlers = {};
+            this.loadedUrl = null;
+            this.attachedMedia = null;
+            this.destroyed = false;
+            hlsInstances.push(this);
+        }
+        on(evt, fn) { this.handlers[evt] = fn; }
+        loadSource(url) { this.loadedUrl = url; }
+        attachMedia(el) { this.attachedMedia = el; }
+        destroy() { this.destroyed = true; }
+    }
+
+    const video = {
+        src: '',
+        currentTime: 0,
+        duration: 3600,
+        readyState: 2,
+        seeking: false,
+        muted: false,
+        listeners: {},
+        canPlayType() { return ''; }, // non-Safari
+        addEventListener(name, fn) { this.listeners[name] = fn; },
+        removeEventListener(name) { delete this.listeners[name]; },
+        play() { return Promise.resolve(); },
+        pause() {},
+    };
+
+    const player = automatedWebinarPlayer({
+        sync: {
+            phase: PHASE_LIVE,
+            server_now_epoch_ms: serverNowMs,
+            starts_at_epoch_ms: startsAtMs,
+            ends_at_epoch_ms: endsAtMs,
+            video_url: 'https://r2.example.com/webinars/launch/master.m3u8',
+        },
+        autoStartTimer: false,
+        perfNow: () => 0,
+        loadHls: async () => FakeHls,
+    });
+    player.$refs = { video };
+    await player.attachMediaSource();
+
+    assert.equal(hlsInstances.length, 1);
+    assert.equal(hlsInstances[0].loadedUrl, 'https://r2.example.com/webinars/launch/master.m3u8');
+    assert.equal(hlsInstances[0].attachedMedia, video);
+
+    // Manifest parsed clears buffering and aligns playback to 300s
+    hlsInstances[0].handlers.hlsManifestParsed();
+    assert.equal(player.isBuffering, false);
+    assert.equal(video.currentTime, 300);
+
+    // If elapsedSeconds exceeds actual HLS video duration, transitions cleanly to ENDED instead of hanging
+    player.elapsedSeconds = 9999;
+    hlsInstances[0].handlers.hlsLevelLoaded('hlsLevelLoaded', { details: { totalduration: 600 } });
+    assert.equal(player.phase, PHASE_ENDED);
+    assert.equal(player.isBuffering, false);
+
+    // Restore LIVE for fatal error + retry check
+    player.phase = PHASE_LIVE;
+    player.elapsedSeconds = 300;
+    await player.retryPlayback();
+    assert.equal(hlsInstances.length, 2);
+
+    // Fatal HLS error triggers mediaError and destroys broken instance
+    hlsInstances[1].handlers.hlsError('hlsError', { fatal: true });
+    assert.equal(player.mediaError, true);
+    assert.equal(player.isBuffering, false);
+    assert.equal(hlsInstances[1].destroyed, true);
+
+    // retryPlayback re-attaches a fresh HLS instance cleanly
+    await player.retryPlayback();
+    assert.equal(player.mediaError, false);
+    assert.equal(hlsInstances.length, 3);
+
+    // destroy() cleans up active HLS instance
+    player.destroy();
+    assert.equal(hlsInstances[2].destroyed, true);
 });

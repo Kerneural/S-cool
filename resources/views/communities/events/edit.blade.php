@@ -74,7 +74,7 @@
                     <div x-show="eventType === '{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}'" x-cloak>
                         <x-input-label for="webinar_video_url" :value="__('Webinar Video Source URL (HTTPS)')" />
                         <x-text-input id="webinar_video_url" name="webinar_video_url" type="url" class="mt-1 block w-full" :value="old('webinar_video_url', $event->webinar_video_url)" placeholder="https://cdn.example.com/webinars/session.mp4" x-bind:required="eventType === '{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}'" />
-                        <p class="text-xs text-muted mt-1">{{ __('Direct HTTPS video link (MP4/WebM) for synchronized scheduled playback.') }}</p>
+                        <p class="text-xs text-muted mt-1">{{ __('Direct HTTPS video link (MP4, WebM, or HLS .m3u8) for synchronized scheduled playback.') }}</p>
                         <x-input-error :messages="$errors->get('webinar_video_url')" class="mt-2" />
                     </div>
 

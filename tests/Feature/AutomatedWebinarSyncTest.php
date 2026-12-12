@@ -156,4 +156,42 @@ class AutomatedWebinarSyncTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_eur98_hls_m3u8_url_is_accepted_and_renders_preload_metadata_and_vietnamese_buffering_recovery_labels(): void
+    {
+        App::setLocale('vi');
+        Carbon::setTestNow(Carbon::create(2027, 1, 20, 20, 10, 0, 'UTC'));
+
+        try {
+            $creator = User::factory()->create();
+            $community = Community::factory()->create(['creator_id' => $creator->id]);
+
+            $store = $this->actingAs($creator)->post(route('communities.events.store', $community), [
+                'title' => 'Hội thảo HLS 2GB',
+                'event_type' => Event::TYPE_AUTOMATED_WEBINAR,
+                'timezone' => 'UTC',
+                'starts_at' => '2027-01-20T20:00',
+                'ends_at' => '2027-01-20T21:00',
+                'webinar_video_url' => 'https://r2.example.com/webinars/launch/master.m3u8',
+            ]);
+            $store->assertRedirect(route('communities.events.index', $community));
+
+            $event = Event::query()->where('title', 'Hội thảo HLS 2GB')->firstOrFail();
+            $response = $this->actingAs($creator)->get(route('communities.events.show', [$community, $event]));
+            $response->assertOk();
+
+            $html = $response->getContent();
+            $this->assertIsString($html);
+            $this->assertStringContainsString('preload="metadata"', $html);
+            // Non-Safari browsers must attach .m3u8 via hls.js, not raw <video src="...m3u8">
+            $this->assertDoesNotMatchRegularExpression('/<video\b[^>]*\bsrc="[^"]*\.m3u8"/i', $html);
+
+            // Vietnamese buffering & error recovery labels (EUR-98 AC-05)
+            $response->assertSee('Đang kết nối luồng phát sóng...');
+            $response->assertSee('Không thể tải video phát sóng. Vui lòng kiểm tra kết nối và thử lại.');
+            $response->assertSee('Thử kết nối lại');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }
