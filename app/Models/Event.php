@@ -14,6 +14,10 @@ class Event extends Model
     /** @use HasFactory<EventFactory> */
     use HasFactory;
 
+    public const TYPE_STANDARD = 'STANDARD';
+
+    public const TYPE_AUTOMATED_WEBINAR = 'AUTOMATED_WEBINAR';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -28,6 +32,10 @@ class Event extends Model
         'ends_at',
         'timezone',
         'meeting_url',
+        'webinar_video_url',
+        'simulated_viewer_config',
+        'simulated_chat_script',
+        'event_type',
         'status',
     ];
 
@@ -38,6 +46,7 @@ class Event extends Model
      */
     protected $attributes = [
         'status' => 'SCHEDULED',
+        'event_type' => self::TYPE_STANDARD,
     ];
 
     /**
@@ -50,6 +59,8 @@ class Event extends Model
         return [
             'starts_at' => UtcDateTime::class,
             'ends_at' => UtcDateTime::class,
+            'simulated_viewer_config' => 'array',
+            'simulated_chat_script' => 'array',
         ];
     }
 
@@ -83,6 +94,22 @@ class Event extends Model
     public function isScheduled(): bool
     {
         return $this->status === 'SCHEDULED';
+    }
+
+    /**
+     * Determine if this event is an automated scheduled webinar.
+     */
+    public function isAutomatedWebinar(): bool
+    {
+        return $this->event_type === self::TYPE_AUTOMATED_WEBINAR;
+    }
+
+    /**
+     * Scheduled duration in whole seconds.
+     */
+    public function durationSeconds(): int
+    {
+        return max(0, (int) $this->starts_at->diffInSeconds($this->ends_at, false));
     }
 
     /**
