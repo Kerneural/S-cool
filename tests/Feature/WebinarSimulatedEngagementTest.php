@@ -201,4 +201,70 @@ class WebinarSimulatedEngagementTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_eur99_event_forms_render_visual_chat_builder_video_guidance_and_grouped_creator_navigation(): void
+    {
+        App::setLocale('vi');
+
+        $creator = User::factory()->create();
+        $community = Community::factory()->create(['creator_id' => $creator->id]);
+
+        $create = $this->actingAs($creator)->get(route('communities.events.create', $community));
+        $create->assertOk();
+        $create->assertSee('webinarChatScriptBuilder');
+        $create->assertSee('Tin nhắn kịch bản tự động');
+        $create->assertSee('Chèn kịch bản mẫu');
+        $create->assertSee('Thêm tin nhắn');
+        $create->assertSee('Chỉnh sửa JSON nâng cao');
+        $create->assertSee('.m3u8');
+
+        $event = Event::factory()->create([
+            'community_id' => $community->id,
+            'creator_id' => $creator->id,
+            'event_type' => Event::TYPE_AUTOMATED_WEBINAR,
+            'webinar_video_url' => 'https://cdn.example.com/demo/master.m3u8',
+            'simulated_chat_script' => [
+                ['timestamp_seconds' => 15, 'sender_name' => 'Minh Anh', 'avatar_seed' => 'minh-anh', 'message' => 'Xin chào lớp!'],
+            ],
+        ]);
+
+        $edit = $this->actingAs($creator)->get(route('communities.events.edit', [$community, $event]));
+        $edit->assertOk();
+        $edit->assertSee('webinarChatScriptBuilder');
+        $edit->assertSee('Minh Anh');
+        $edit->assertSee('Chỉnh sửa JSON nâng cao');
+
+        $manage = $this->actingAs($creator)->get(route('communities.manage', $community));
+        $manage->assertOk();
+        $manage->assertSee('Vận hành &amp; Học viên', false);
+        $manage->assertSee('Kinh doanh &amp; Kiểm duyệt', false);
+        $manage->assertSee('Cấu hình');
+        $manage->assertSee(route('communities.manage', $community));
+        $manage->assertSee(route('communities.orders.index', $community));
+        $manage->assertSee(route('communities.edit', $community));
+    }
+
+    public function test_eur99_friendly_vietnamese_error_pages_preserve_http_status_and_hide_raw_error_codes(): void
+    {
+        App::setLocale('vi');
+
+        $notFound = $this->get('/duong-dan-khong-ton-tai-eur99');
+        $notFound->assertNotFound();
+        $notFound->assertSee('Không tìm thấy nội dung này');
+        $notFound->assertSee('Về trang chính');
+        $notFound->assertDontSee('NOT FOUND');
+
+        $stranger = User::factory()->create();
+
+        $forbidden = $this->actingAs($stranger)->get(route('admin.communities.index'));
+        $forbidden->assertForbidden();
+        $forbidden->assertSee('Bạn chưa có quyền truy cập mục này');
+        $forbidden->assertSee('Về trang chính');
+        $forbidden->assertDontSee('FORBIDDEN');
+
+        $this->assertStringContainsString('Phiên làm việc đã hết hạn', view('errors.419')->render());
+        $this->assertStringContainsString('Bạn thao tác hơi nhanh rồi', view('errors.429')->render());
+        $this->assertStringContainsString('Hệ thống đang gặp gián đoạn tạm thời', view('errors.500')->render());
+        $this->assertStringContainsString('Hệ thống đang bảo trì', view('errors.503')->render());
+    }
 }

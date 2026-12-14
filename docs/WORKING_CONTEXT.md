@@ -6629,3 +6629,25 @@ The owner requested publishing the latest submitted improvements and local corre
   - `pint --test`: PASS (364 files); `phpstan analyse`: PASS (0 errors / 153 files); `npm run build`: PASS (4.96s); `verify-agent-contract.sh --require-tracked`: PASS.
 - Pending / Unverified:
   - Additive migration on dev DB `scool`, manual 3-screenshot capture (`Figure 1.1a`, `1.1b`, `1.2a`), commit/push, and updating PR base to `eur-98-webinar-large-video-streaming` await explicit authorization.
+
+## EUR-99 UX Simplification for Non-Technical Community Owners — 2026-12-14
+
+- Branch: `eur-99-creator-ux-simplification`, base `eur-95-webinar-simulated-engagement` (`0cea736`).
+- Scope implemented (zero backend/DB/policy changes):
+  - Created `resources/js/webinar-chat-script-builder.js` (registered as `webinarChatScriptBuilder` in `resources/js/app.js`) and `resources/views/components/webinar-chat-script-builder.blade.php` providing a visual row-based webinar chat script builder (`mm:ss` or seconds, sender name, message content, `+ Add message`, `Insert sample script`, remove row) plus a collapsible `Advanced JSON editor` synchronized bidirectionally with the visual rows and submitting the exact `simulated_chat_script_json` contract.
+  - Replaced raw JSON textareas in `resources/views/communities/events/{create,edit}.blade.php` with `<x-webinar-chat-script-builder>` and added concise non-technical Vietnamese video URL guidance clarifying `.mp4`/`.webm` vs `.m3u8`.
+  - Grouped the 9 creator operations links in `resources/views/components/community-workspace.blade.php` into 3 clear semantic groups (`Operations & Learners`, `Revenue & Moderation`, `Configuration`) while preserving all routes, `aria-current="page"`, mobile toggle, and `min-h-11` targets.
+  - Added branded, self-contained friendly Vietnamese error pages (`resources/views/errors/{layout,403,404,419,429,500,503}.blade.php`) hiding stark numeric banners while preserving exact HTTP status codes and zero DB/session coupling.
+  - Added 31 non-colliding Vietnamese translation keys to `lang/modules/community/vi.json`.
+- QA self-critique fixes verified before final run:
+  - Omitted half-filled rows with empty `message` during JSON serialization so accidental draft rows never trigger validation errors.
+  - Changed `insertSample()` to append sample rows when rows already exist instead of silently overwriting owner-authored rows.
+  - Added SSR fallback text inside the advanced JSON toggle `<span>` (`{{ __('Advanced JSON editor') }}`) so the button label renders before Alpine hydration.
+- Verification (automated):
+  - `node --test tests/js/*.test.mjs`: **108/108 PASS (712ms)** (includes 3 tests in `tests/js/webinar-chat-script-builder.test.mjs`).
+  - `WebinarSimulatedEngagementTest` + `AutomatedWebinarSyncTest` + `ExperienceShellAuditRegressionTest`: **17/17 PASS (675 assertions)**.
+  - `VietnameseLocaleTest`: **9/9 PASS** (zero cross-catalog key collisions, 18/18 exact-case keys verified).
+  - `pint --test`: PASS (364 files); `phpstan analyse`: PASS (0 errors); `npm run build`: PASS (6.14s, `app-DE2H-IvQ.js`); `verify-agent-contract.sh`: PASS.
+- Pending / Unverified:
+  - Manual visual verification on Desktop (`1280×800`) and Mobile (`375×812`) for event create/edit visual builder and grouped creator navigation.
+  - Commit, push, Draft PR (base `eur-95-webinar-simulated-engagement`), and Linear `EUR-99` updates await explicit authorization.

@@ -75,7 +75,7 @@
                         <div>
                             <x-input-label for="webinar_video_url" :value="__('Webinar Video Source URL (HTTPS)')" />
                             <x-text-input id="webinar_video_url" name="webinar_video_url" type="url" class="mt-1 block w-full" :value="old('webinar_video_url', $event->webinar_video_url)" placeholder="https://cdn.example.com/webinars/session.mp4" x-bind:required="eventType === '{{ \App\Models\Event::TYPE_AUTOMATED_WEBINAR }}'" />
-                            <p class="text-xs text-muted mt-1">{{ __('Direct HTTPS video link (MP4, WebM, or HLS .m3u8) for synchronized scheduled playback.') }}</p>
+                            <p class="text-xs text-muted mt-1">{{ __('Short videos (under 15 minutes): paste a direct HTTPS .mp4 or .webm link. Long recordings (15+ minutes): use an HLS .m3u8 stream link for smooth playback without stalling.') }}</p>
                             <x-input-error :messages="$errors->get('webinar_video_url')" class="mt-2" />
                         </div>
 
@@ -100,9 +100,7 @@
                                 </div>
                             </div>
                             <div>
-                                <x-input-label for="simulated_chat_script_json" :value="__('Scripted Chat Timeline (JSON)')" />
-                                <textarea id="simulated_chat_script_json" name="simulated_chat_script_json" rows="4" class="mt-1 block w-full border-slate-300 focus:border-brand-500 focus:ring-brand-500 rounded-xl shadow-xs text-xs font-mono text-ink p-3" placeholder='[{"timestamp_seconds":10,"sender_name":"Minh Anh","avatar_seed":"minh","message":"Chào mọi người!"}]'>{{ old('simulated_chat_script_json', $existingChatJson) }}</textarea>
-                                <p class="text-xs text-muted mt-1">{{ __('JSON array of scripted messages with timestamp_seconds, sender_name, avatar_seed, and message.') }}</p>
+                                <x-webinar-chat-script-builder :initial-json="old('simulated_chat_script_json', $existingChatJson)" />
                                 <x-input-error :messages="$errors->get('simulated_chat_script_json')" class="mt-2" />
                             </div>
                         </div>

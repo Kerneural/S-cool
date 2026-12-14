@@ -69,60 +69,78 @@
                     <button x-ref="creatorNavTrigger" type="button" @click="creatorNavOpen = !creatorNavOpen" :aria-expanded="creatorNavOpen.toString()" aria-controls="creator-navigation" class="sm:hidden min-h-11 w-full rounded-lg border border-line px-3 py-2 text-left text-sm font-semibold text-brand">
                         {{ __('Manage community navigation') }} <span aria-hidden="true">⌄</span>
                     </button>
-                    <nav id="creator-navigation" :class="{ 'hidden': !creatorNavOpen }" class="hidden flex sm:flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-1 text-sm font-semibold sm:overflow-x-auto sm:pb-1" aria-label="{{ __('Creator Operations') }}">
-                        <a href="{{ route('communities.manage', $community) }}"
-                           @if ($activeTab === 'overview') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'overview' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Overview') }}
-                        </a>
+                    <nav id="creator-navigation" :class="{ 'hidden': !creatorNavOpen }" class="hidden flex sm:flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-end gap-3 sm:gap-x-4 sm:gap-y-2 text-sm font-semibold pb-1" aria-label="{{ __('Creator Operations') }}">
+                        <!-- Group 1: Operations & Learners -->
+                        <div class="flex flex-col gap-1 min-w-0">
+                            <span class="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{{ __('Operations & Learners') }}</span>
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1">
+                                <a href="{{ route('communities.manage', $community) }}"
+                                   @if ($activeTab === 'overview') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'overview' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Overview') }}
+                                </a>
 
-                        <a href="{{ route('communities.classroom.index', [$community, 'manage' => 1]) }}"
-                           @if ($activeTab === 'courses') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'courses' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Courses') }}
-                        </a>
+                                <a href="{{ route('communities.classroom.index', [$community, 'manage' => 1]) }}"
+                                   @if ($activeTab === 'courses') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'courses' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Courses') }}
+                                </a>
 
-                        <a href="{{ route('communities.orders.index', $community) }}"
-                           @if ($activeTab === 'orders') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'orders' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Orders') }}
-                        </a>
+                                <a href="{{ route('communities.manage.proof-of-work.index', $community) }}"
+                                   @if ($activeTab === 'proof-of-work') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'proof-of-work' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Review submissions') }}
+                                </a>
 
-                        <a href="{{ route('communities.reports.index', $community) }}"
-                           @if ($activeTab === 'reports') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'reports' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Moderation reports') }}
-                        </a>
+                                <a href="{{ route('communities.members.index', $community) }}"
+                                   @if ($activeTab === 'members') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'members' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Members') }}
+                                </a>
 
-                        <a href="{{ route('communities.manage.proof-of-work.index', $community) }}"
-                           @if ($activeTab === 'proof-of-work') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'proof-of-work' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Review submissions') }}
-                        </a>
+                                <a href="{{ route('communities.invitations.index', $community) }}"
+                                   @if ($activeTab === 'invitations') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'invitations' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Invitations') }}
+                                </a>
+                            </div>
+                        </div>
 
-                        <a href="{{ route('communities.invitations.index', $community) }}"
-                           @if ($activeTab === 'invitations') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'invitations' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Invitations') }}
-                        </a>
+                        <!-- Group 2: Revenue & Moderation -->
+                        <div class="flex flex-col gap-1 min-w-0 pt-2 border-t border-line/70 sm:pt-0 sm:border-t-0 sm:border-l sm:border-line sm:pl-4">
+                            <span class="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{{ __('Revenue & Moderation') }}</span>
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1">
+                                <a href="{{ route('communities.orders.index', $community) }}"
+                                   @if ($activeTab === 'orders') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'orders' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Orders') }}
+                                </a>
 
-                        <a href="{{ route('communities.referrals.index', $community) }}"
-                           @if ($activeTab === 'referrals') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'referrals' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Referral members') }}
-                        </a>
+                                <a href="{{ route('communities.referrals.index', $community) }}"
+                                   @if ($activeTab === 'referrals') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'referrals' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Referral members') }}
+                                </a>
 
-                        <a href="{{ route('communities.members.index', $community) }}"
-                           @if ($activeTab === 'members') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'members' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Members') }}
-                        </a>
+                                <a href="{{ route('communities.reports.index', $community) }}"
+                                   @if ($activeTab === 'reports') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'reports' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Moderation reports') }}
+                                </a>
+                            </div>
+                        </div>
 
-                        <a href="{{ route('communities.edit', $community) }}"
-                           @if ($activeTab === 'settings') aria-current="page" @endif
-                           class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'settings' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
-                            {{ __('Community settings') }}
-                        </a>
+                        <!-- Group 3: Configuration -->
+                        <div class="flex flex-col gap-1 min-w-0 pt-2 border-t border-line/70 sm:pt-0 sm:border-t-0 sm:border-l sm:border-line sm:pl-4">
+                            <span class="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{{ __('Configuration') }}</span>
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1">
+                                <a href="{{ route('communities.edit', $community) }}"
+                                   @if ($activeTab === 'settings') aria-current="page" @endif
+                                   class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 py-2 rounded-lg transition {{ $activeTab === 'settings' ? 'bg-brand text-white shadow-2xs' : 'text-muted hover:text-ink hover:bg-slate-100/80' }}">
+                                    {{ __('Community settings') }}
+                                </a>
+                            </div>
+                        </div>
                     </nav>
                 </div>
             @else
